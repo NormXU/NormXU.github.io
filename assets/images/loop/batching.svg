@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="306" viewBox="0 0 680 306" font-family="Arial, sans-serif" font-weight="600">
+<title>One shared projection with 32 third-pass and 64 first-pass rows</title>
+<defs><marker id="head" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#536b6a"/></marker></defs>
+<rect width="680" height="306" fill="#f4f8f5"/>
+<text x="26" y="54.14" text-anchor="start" font-size="21" fill="#183e43">Pass 1</text>
+<rect x="145" y="25" width="480" height="44" rx="8" fill="#e3eae7" stroke="none"/>
+<rect x="145" y="25" width="480" height="44" rx="8" fill="#126958" stroke="none"/>
+<text x="385" y="54.480000000000004" text-anchor="middle" font-size="22" fill="white">96</text>
+<text x="26" y="111.14" text-anchor="start" font-size="21" fill="#183e43">Pass 2</text>
+<rect x="145" y="82" width="480" height="44" rx="8" fill="#e3eae7" stroke="none"/>
+<rect x="145" y="82" width="320" height="44" rx="8" fill="#255b9a" stroke="none"/>
+<text x="305" y="111.48" text-anchor="middle" font-size="22" fill="white">64</text>
+<text x="26" y="168.14" text-anchor="start" font-size="21" fill="#183e43">Pass 3</text>
+<rect x="145" y="139" width="480" height="44" rx="8" fill="#e3eae7" stroke="none"/>
+<rect x="145" y="139" width="160" height="44" rx="8" fill="#b84b21" stroke="none"/>
+<text x="225" y="168.48" text-anchor="middle" font-size="22" fill="white">32</text>
+<text x="26" y="258.14" text-anchor="start" font-size="21" fill="#183e43">Mixed</text>
+<rect x="145" y="226" width="160" height="50" rx="8" fill="#b84b21" stroke="none"/>
+<text x="225" y="258.48" text-anchor="middle" font-size="22" fill="white">32 · P3</text>
+<rect x="309" y="226" width="316" height="50" rx="8" fill="#126958" stroke="none"/>
+<text x="467" y="258.48" text-anchor="middle" font-size="22" fill="white">64 · P1</text>
+<path d="M225 187 L225 222" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+</svg>

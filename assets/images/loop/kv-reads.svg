@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="384" viewBox="0 0 680 384" font-family="Arial, sans-serif" font-weight="600">
+<title>Keys visible to c and f in pass three under causal attention</title>
+<defs><marker id="head" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#536b6a"/></marker></defs>
+<rect width="680" height="384" fill="#f4f8f5"/>
+<text x="26" y="39.480000000000004" text-anchor="start" font-size="22" fill="#183e43">Separate KV   ·   pass 3</text>
+<text x="26" y="92.48" text-anchor="start" font-size="22" fill="#536b6a">Q(c₃)</text>
+<text x="160" y="92.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="236" y="92.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<rect x="281" y="63" width="62" height="44" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="312" y="93.16" text-anchor="middle" font-size="24" fill="#b84b21">c₃</text>
+<text x="388" y="92.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="464" y="92.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="540" y="92.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="624" y="91.8" text-anchor="middle" font-size="20" fill="#536b6a">× 1</text>
+<text x="26" y="146.48" text-anchor="start" font-size="22" fill="#536b6a">Q(f₃)</text>
+<text x="160" y="146.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="236" y="146.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<rect x="281" y="117" width="62" height="44" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="312" y="147.16" text-anchor="middle" font-size="24" fill="#b84b21">c₃</text>
+<text x="388" y="146.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="464" y="146.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<rect x="509" y="117" width="62" height="44" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="540" y="147.16" text-anchor="middle" font-size="24" fill="#b84b21">f₃</text>
+<text x="624" y="145.8" text-anchor="middle" font-size="20" fill="#536b6a">× 2</text>
+<text x="26" y="222.48" text-anchor="start" font-size="22" fill="#183e43">Shared KV   ·   pass 1</text>
+<text x="26" y="275.48" text-anchor="start" font-size="22" fill="#536b6a">Q(c₃)</text>
+<rect x="129" y="246" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="160" y="276.16" text-anchor="middle" font-size="24" fill="#126958">a₁</text>
+<rect x="205" y="246" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="236" y="276.16" text-anchor="middle" font-size="24" fill="#126958">b₁</text>
+<rect x="281" y="246" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="312" y="276.16" text-anchor="middle" font-size="24" fill="#126958">c₁</text>
+<text x="388" y="275.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="464" y="275.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="540" y="275.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="624" y="274.8" text-anchor="middle" font-size="20" fill="#536b6a">× 3</text>
+<text x="26" y="329.48" text-anchor="start" font-size="22" fill="#536b6a">Q(f₃)</text>
+<rect x="129" y="300" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="160" y="330.16" text-anchor="middle" font-size="24" fill="#126958">a₁</text>
+<rect x="205" y="300" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="236" y="330.16" text-anchor="middle" font-size="24" fill="#126958">b₁</text>
+<rect x="281" y="300" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="312" y="330.16" text-anchor="middle" font-size="24" fill="#126958">c₁</text>
+<rect x="357" y="300" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="388" y="330.16" text-anchor="middle" font-size="24" fill="#126958">d₁</text>
+<rect x="433" y="300" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="464" y="330.16" text-anchor="middle" font-size="24" fill="#126958">e₁</text>
+<rect x="509" y="300" width="62" height="44" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="540" y="330.16" text-anchor="middle" font-size="24" fill="#126958">f₁</text>
+<text x="624" y="328.8" text-anchor="middle" font-size="20" fill="#536b6a">× 6</text>
+</svg>

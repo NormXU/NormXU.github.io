@@ -9,6 +9,12 @@ layout: default
     <h1>{{ page.title | escape }}</h1>
     {% assign post = page %}
     {% include meta.html %}
+    {% if page.pair %}
+    <div class="languages" role="group" aria-label="语言 / Language">
+      <a lang="en" hreflang="en" href="{{ page.pair | relative_url }}"{% if page.lang == 'en' %} aria-current="page"{% endif %}>English</a>
+      <a lang="zh-CN" hreflang="zh-CN" href="{{ page.pair | prepend: '/zh' | relative_url }}"{% if page.lang == 'zh-CN' %} aria-current="page"{% endif %}>中文</a>
+    </div>
+    {% endif %}
   </header>
   <div class="reading">
     {% if page.toc %}
@@ -22,3 +28,4 @@ layout: default
   </div>
   <a class="to-top" href="#top" aria-label="Back to top" hidden>↑</a>
 </article>
+{% if page.inkling %}<script defer src="{{ '/assets/inkling.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}

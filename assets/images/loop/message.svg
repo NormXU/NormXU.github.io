@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="485" viewBox="0 0 680 485" font-family="Arial, sans-serif" font-weight="600">
+<title>Inputs and gated contributions to the query projection at layer eight</title>
+<defs><marker id="head" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#536b6a"/></marker></defs>
+<rect width="680" height="485" fill="#f4f8f5"/>
+<text x="166" y="38.480000000000004" text-anchor="middle" font-size="22" fill="#126958">Pass 2 · L8</text>
+<rect x="22" y="56" width="288" height="52" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="166" y="89.14" text-anchor="middle" font-size="21" fill="#126958">Embed, Prelude, L7</text>
+<path d="M166 111 L166 138" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<text x="166" y="171.48" text-anchor="middle" font-size="22" fill="#183e43">x = [0.4, 0.6]</text>
+<text x="166" y="214.8" text-anchor="middle" font-size="20" fill="#536b6a">× keep  [1, 0.8]</text>
+<path d="M166 229 L166 249" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="49" y="254" width="234" height="48" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="166" y="285.48" text-anchor="middle" font-size="22" fill="#126958">[0.4, 0.48]</text>
+<path d="M166 306 L291 349" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<text x="514" y="38.480000000000004" text-anchor="middle" font-size="22" fill="#255b9a">Pass 1 · message</text>
+<rect x="370" y="56" width="288" height="52" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="514" y="89.14" text-anchor="middle" font-size="21" fill="#255b9a">Block 2, Block 3</text>
+<path d="M514 111 L514 138" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<text x="514" y="171.48" text-anchor="middle" font-size="22" fill="#183e43">m = [-0.5, 0.5]</text>
+<text x="514" y="214.8" text-anchor="middle" font-size="20" fill="#536b6a">× gain  [0.4, 0.2]</text>
+<path d="M514 229 L514 249" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="397" y="254" width="234" height="48" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="514" y="285.48" text-anchor="middle" font-size="22" fill="#255b9a">[-0.2, 0.1]</text>
+<path d="M514 306 L389 349" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="196" y="353" width="288" height="50" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="340" y="385.48" text-anchor="middle" font-size="22" fill="#b84b21">x′ = [0.2, 0.58]</text>
+<text x="340" y="329.54" text-anchor="middle" font-size="31" fill="#183e43">+</text>
+<path d="M340 406 L340 428" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<text x="340" y="461.48" text-anchor="middle" font-size="22" fill="#183e43">Q projection</text>
+</svg>

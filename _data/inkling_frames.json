@@ -1,0 +1,194 @@
+[
+  {
+    "zh": "L1 还没有前一层。输入全部来自 embedding。",
+    "en": "No earlier layer exists. The embedding supplies the entire input."
+  },
+  {
+    "zh": "L2 已经能读两处。L1 占 71%，embedding 仍占 29%。",
+    "en": "L2 reads L1 (71%) and the embedding (29%)."
+  },
+  {
+    "zh": "L2 占 61%，L1 仍占 25%。同一个块里，旧的写入没有被覆盖。",
+    "en": "L2 supplies 61% and L1 still supplies 25%. Earlier writes survive in the sum."
+  },
+  {
+    "zh": "L3 和 L2 分别占 46%、33%。两者经过同一份块级权重，贡献仍可不同。",
+    "en": "L3 and L2 contribute 46% and 33% despite sharing a block coefficient."
+  },
+  {
+    "zh": "L4 占 35%，原始 embedding 还有 14%。往后走，embedding 的份额也可能回升。",
+    "en": "L4 contributes 35%. The embedding share rises again to 14%."
+  },
+  {
+    "zh": "L5 和 L4 分别占 32%、24%。L6 的两次写入结束后，Prelude 的结果就固定了。",
+    "en": "L5 and L4 supply 32% and 24%. The two writes of L6 finish the prelude."
+  },
+  {
+    "zh": "第一次进 B2，局部和为空。L6 占 45%，还没有跨轮消息。",
+    "en": "B2 starts empty. L6 contributes 45%. There is no earlier pass."
+  },
+  {
+    "zh": "本轮 L7 占 84%。记下这个数，稍后对比第 20、32 帧。",
+    "en": "L7 contributes 84%. Compare this with frames 20 and 32."
+  },
+  {
+    "zh": "L8 和 L7 分别占 47%、44%，两次写入都留在 B2。",
+    "en": "L8 and L7 supply 47% and 44%. Both layer results remain in B2."
+  },
+  {
+    "zh": "L9、L8、L7 分别占 36%、31%、28%。这是对同一个局部和的拆分。",
+    "en": "L9, L8 and L7 contribute 36%, 31% and 28% through one partial sum."
+  },
+  {
+    "zh": "L10 占 32%，L7 仍占 17%。层间隔得远也能直接贡献。",
+    "en": "L10 supplies 32%, while L7 still contributes 17%."
+  },
+  {
+    "zh": "L11 占 41%。算完 L12 就得到了第一轮完整的 B2。",
+    "en": "L11 contributes 41%. L12 completes the first B2 sum."
+  },
+  {
+    "zh": "B3 从零开始。L12、L11 占 33%、21%，都来自已完成的 B2。",
+    "en": "B3 starts empty. L12 and L11 contribute 33% and 21% through completed B2."
+  },
+  {
+    "zh": "B3 已有一次写入，L13 占 66%，B2 的 L12 还占 12%。",
+    "en": "B3 now contains L13 (66%). L12 in B2 still contributes 12%."
+  },
+  {
+    "zh": "本轮 L14、L13 分别占 35%、29%，更早的 L12 仍占 14%。",
+    "en": "L14 and L13 supply 35% and 29%. L12 across the boundary adds 14%."
+  },
+  {
+    "zh": "L15 占 31%，L14 占 20%。继续读的是本轮 B3 的局部和。",
+    "en": "L15 contributes 31% and L14 20% through the growing B3 sum."
+  },
+  {
+    "zh": "L16 占 31%，B2 里的 L12 仍有 4%。",
+    "en": "L16 accounts for 31%. L12 in B2 still contributes 4%."
+  },
+  {
+    "zh": "L17 占 35%。本层算完才把第一轮 B2、B3 一起交给下一轮。",
+    "en": "L17 contributes 35%. Finish L18 before handing both block sums to pass two."
+  },
+  {
+    "zh": "再次进入 L7。本轮 B2 清零，上轮 B3、B2 分别贡献约 69%、17%。上轮 L18 的 40% 已算在 B3 里。",
+    "en": "L7 restarts with an empty B2. Prior B3 and B2 supply about 69% and 17%. L18’s 40% is already part of B3."
+  },
+  {
+    "zh": "本轮 L7 占 52%，上轮 B3、B2 约占 34%、11%。对照下文的手算，图上给的是贡献份额。",
+    "en": "Current L7 supplies 52%. Prior B3 and B2 contribute about 34% and 11%. These are shares, not raw reader weights."
+  },
+  {
+    "zh": "本轮 L7 占 29%，高于更近的 L8 的 26%。上轮 B3 仍占 34%。",
+    "en": "Current L7 (29%) outweighs the more recent L8 (26%). Prior B3 contributes 34%."
+  },
+  {
+    "zh": "本轮 L7、L8、L9 都在两成左右。上轮 B3 的贡献降到 27%。",
+    "en": "Current L7, L8 and L9 each supply roughly a fifth. Prior B3 drops to 27%."
+  },
+  {
+    "zh": "本轮 L10 占 20%。上轮 B3 贡献 28%，其中 L18 占输入的 18%。",
+    "en": "Current L10 contributes 20%. Prior B3 supplies 28%, including 18% of the input from L18."
+  },
+  {
+    "zh": "上轮 B2 只剩约 2%，B3 仍有 34%。这一层将写完本轮 B2。",
+    "en": "Prior B2 falls to about 2%, B3 still supplies 34%. This layer finishes current B2."
+  },
+  {
+    "zh": "L13 能直接读刚算完的 B2。上轮 B2 标成 0%，上轮 B3 仍占 39%。0% 是图上取整值。",
+    "en": "L13 can read the new B2 directly. Prior B2 rounds to 0%, while prior B3 contributes 39%."
+  },
+  {
+    "zh": "本轮 L13 占 42%，上轮 B3 占 35%。两轮的 B3 同时参与。",
+    "en": "Current L13 supplies 42% and prior B3 35%. Both passes contribute through B3."
+  },
+  {
+    "zh": "本轮 L14、L13 占 26%、20%，上轮 B3 占 25%。",
+    "en": "Current L14 and L13 contribute 26% and 20%. Prior B3 adds 25%."
+  },
+  {
+    "zh": "本轮 L15 占 24%，上轮 B3 占 26%。注意前者是一层，后者是整块。",
+    "en": "Current L15 contributes 24% and prior B3 26%. One number covers a layer and the other a whole block."
+  },
+  {
+    "zh": "上轮 B3 回升到 34%，本轮 L16 占 22%。跨轮贡献不会逐层递减。",
+    "en": "Prior B3 rises to 34%. Current L16 contributes 22%. Cross-pass shares need not decrease with depth."
+  },
+  {
+    "zh": "本轮 L17 占 27%，上轮 B3 占 28%。完成后，第二轮的两份和替换第一轮消息。",
+    "en": "Current L17 supplies 27% and prior B3 28%. The new pair replaces the first-pass message after this layer."
+  },
+  {
+    "zh": "第三次进入 L7，读的是第二轮。上轮 B3、B2 占 65%、13%，没有直连第一轮的彩色边。",
+    "en": "L7 now reads pass two. B3 and B2 supply 65% and 13%. There is no direct colored edge from pass one."
+  },
+  {
+    "zh": "本轮 L7 占 50%，上轮 B3、B2 占 35%、11%。跟第 20 帧比，权重共享，输入已变。",
+    "en": "Current L7 supplies 50%, prior B3 and B2 35% and 11%. Same layer as frame 20, different inputs."
+  },
+  {
+    "zh": "本轮 L7、L8 占 30%、24%。上轮 L18 的 19% 是 B3 的一部分。",
+    "en": "Current L7 and L8 contribute 30% and 24%. Prior L18’s 19% is included in B3."
+  },
+  {
+    "zh": "上轮 B3 和 B2 分别占 30%、8%，本轮 L9 占 20%。",
+    "en": "Prior B3 and B2 supply 30% and 8%. Current L9 contributes 20%."
+  },
+  {
+    "zh": "上轮 B3 仍占 30%，本轮 L10 占 18%，本轮 L7 还有 15%。",
+    "en": "Prior B3 still supplies 30%. Current L10 adds 18% and L7 still contributes 15%."
+  },
+  {
+    "zh": "上轮 B3 占 39%，B2 约占 1%。完成本层后，本轮 B2 就可以整块读取。",
+    "en": "Prior B3 supplies 39% and B2 about 1%. This completes the last B2."
+  },
+  {
+    "zh": "第三轮 L13 直接读本轮 B2，上轮 B3 占 42%。对照第 25 帧看同一位置。",
+    "en": "L13 directly reads current B2. Prior B3 supplies 42%. Compare frame 25."
+  },
+  {
+    "zh": "本轮 L13 占 41%，上轮 B3 占 39%。本轮 B3 刚开始累加。",
+    "en": "Current L13 contributes 41% and prior B3 39%. The final B3 sum has just begun."
+  },
+  {
+    "zh": "本轮 L14 占 25%，上轮 B3 占 29%。留意上一轮 L18 的 15%。",
+    "en": "Current L14 contributes 25%. Prior B3 adds 29%, including 15% from L18."
+  },
+  {
+    "zh": "本轮 L15 占 25%，上轮 B3 仍占 29%。同样的总份额可以来自不同层。",
+    "en": "Current L15 contributes 25%. Prior B3 remains at 29%, with a different mix of layer contributions."
+  },
+  {
+    "zh": "本轮 L16 占 22%，上轮 B3 占 36%，其中 L18 占整个输入的 18%。",
+    "en": "Current L16 supplies 22%. Prior B3 adds 36%, including 18% of the input from L18."
+  },
+  {
+    "zh": "最后一次 L18，本轮 L17 占 32%。把最终 B2 和 B3 送给 Coda，不再回到 L7。",
+    "en": "Current L17 supplies 32%. The final B2 and B3 go to the coda. There is no fourth pass."
+  },
+  {
+    "zh": "L19 开始 B4。第三轮 L18 和 L17 各占 20%。这里通过深度读取，彩色跨轮通道已结束。",
+    "en": "L19 starts B4. Final-pass L18 and L17 each supply 20% via depth reads. The cross-loop channel is finished."
+  },
+  {
+    "zh": "L19 占 15%，embedding 又占到 11%。最后六层仍可直接读起点。",
+    "en": "L19 supplies 15% and the embedding 11%. The original input is still directly available."
+  },
+  {
+    "zh": "L19、L20 各占 8%，第三轮 L18、L17 分别占 22%、21%。",
+    "en": "L19 and L20 each supply 8%. Final-pass L18 and L17 contribute 22% and 21%."
+  },
+  {
+    "zh": "第三轮 L18、L17 占 36%、25%。虽然已经进入 B4，仍能直接读 B3。",
+    "en": "Final-pass L18 and L17 supply 36% and 25%. B4 still reads B3 directly."
+  },
+  {
+    "zh": "第三轮 L18 占 30%，刚算完的 L22 占 2%。最近的一层不一定贡献最大。",
+    "en": "Final-pass L18 contributes 30%. L22 contributes 2%. The most recent layer needn't dominate."
+  },
+  {
+    "zh": "这是 L24 的输入，第三轮 L18、L17 占 46%、29%。算完本层还要读 B0–B4、归一化、投影到词表。",
+    "en": "This is the input to L24. Final-pass L18 and L17 supply 46% and 29%. The final block read, normalization and vocabulary projection still follow."
+  }
+]
