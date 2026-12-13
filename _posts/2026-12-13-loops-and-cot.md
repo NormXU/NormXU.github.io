@@ -269,9 +269,19 @@ A few boundary checks worth double-checking when reading this: L7 attention sees
 ### Where does the 52% come from?
 {: #attribution}
 
-Jump back to [frame 20](#mini-20) and you'll spot a neat puzzle: previous B3 accounts for 34% overall, and L18 inside it accounts for 22% of the entire input. If the reader only assigns a single scalar weight to all of B3, how did Goodfire peel L18's contribution out by itself?
+Jump back to [frame 20](#mini-20) (the Q branch of L8 on pass two): the blue cell for **current-pass L7 reads 52%**, while previous B3 accounts for 34% overall with L18 alone supplying 22%. Where do those percentages actually come from?
 
-The trick is simply linearity: B3 is the sum of its six layers' writes. Call a single write o, its block j, and the reciprocal RMS of that block ρ. Freeze the observed attention weights and gate values from that forward pass, expand the block sum, and you get the exact vector contribution c of each write to the pre-projection input x′, along with its projected share s along x′:
+First, **52% is not the raw softmax weight** from depth-wise attention. It's L7's **projected share** of the final pre-projection input vector x′ after RMS scaling, attention weights, and the `keep`/`gain` gate have all been applied. Computing it takes three steps:
+
+1. **Compute the layer's gated contribution c**: For current-pass L7 on frame 20, follow the current-pass branch (top row of the formula below)—scale L7's written vector o by its block's reciprocal RMS ρ, the depth-wise weight α, and elementwise `keep` (κ). Summing L7's attention write and MoE write gives L7's total vector contribution to x′.
+2. **Project it onto the final input x′**: Take the dot product of c with x′ and divide by x′'s squared norm to get the scalar share s. Intuitively, s measures what fraction of the final vector x′ is carried by that write.
+3. **Average over tokens**: Goodfire computes s on each of 13,233 tokens across 400 FineWeb documents, averages the results, and rounds—yielding the **52%** shown on L7's cell.
+
+The exact same recipe also answers a counterintuitive puzzle on the cross-loop side: the model only sees **B3 as a single packed sum** of L13 through L18 and assigns just *one* shared weight to the whole block, so how did Goodfire peel L18's 22% out of B3's 34%?
+
+By **the distributive law**. Because B3 is literally the sum of those six layers' writes, multiplying the whole block by its cross-loop factor (reader weight β × RMS scale ρ × `gain` γ) is identical to multiplying each individual write from L13–L18 by that same factor and summing them up. As long as each layer's write is logged during the forward pass, freezing the observed weights and gates lets you split B3's 34% cleanly back across L13–L18. And L18 can claim 22% out of that 34% even with the same block coefficient because each layer's write has a different **magnitude and direction**—L18's output either has a larger norm or aligns much more closely with x′.
+
+Putting both branches into one formula (with o for a single write, j for its block, and ρ for that block's reciprocal RMS):
 
 $$
 c_w=\begin{cases}
@@ -281,16 +291,32 @@ c_w=\begin{cases}
 \qquad s_w=\frac{c_w^\top x'}{\|x'\|^2}.
 $$
 
-Counting the embedding as one of the sources, all the c vectors add up to x′ identically, so all shares s sum to 1 (a write pointing opposite to x′ can even carry a negative share). The numbers in Goodfire's diagram are averages over 13,233 tokens from 400 FineWeb documents, rounded to whole percentages.
+Counting the embedding as one of the sources, all the c vectors add up to x′ identically, so all shares s sum to 100% (a write pointing opposite to x′ can even carry a negative share). The whole-number percentages in the diagram can be off by a point or two due to rounding.
 
-Let's plug in our [2D toy example](#worked) to see this in action. After gating, the current-pass and previous-pass vectors were `[0.4, 0.48]` and `[−0.2, 0.1]`, summing to `[0.2, 0.58]`. So the previous message's projected share is:
+Plugging our [2D toy example](#worked) back into this formula makes everything click:
+
+- **Gated current-pass vector**: `[0.4, 0.6]` multiplied by `keep = [1, 0.8]` gives `[0.4, 0.48]`.
+- **Gated previous-pass vector**: `[−0.5, 0.5]` multiplied by `gain = [0.4, 0.2]` gives `[−0.2, 0.1]`.
+- **Final input x′**: `[0.4, 0.48] + [−0.2, 0.1] = [0.2, 0.58]`.
+
+Now project both gated vectors onto the final direction `x′ = [0.2, 0.58]` (both share the denominator `0.2² + 0.58² = 0.3764`):
 
 $$
-\frac{(-0.2)(0.2)+(0.1)(0.58)}{0.2^2+0.58^2}
-=\frac{0.018}{0.3764}\approx 4.8\%.
+\begin{aligned}
+s_{\text{prev}} &= \frac{(-0.2)(0.2)+(0.1)(0.58)}{0.2^2+0.58^2}
+=\frac{-0.04+0.058}{0.3764}
+=\frac{0.018}{0.3764}\approx 4.8\%,\\
+s_{\text{curr}} &= \frac{(0.4)(0.2)+(0.48)(0.58)}{0.2^2+0.58^2}
+=\frac{0.08+0.2784}{0.3764}
+=\frac{0.3584}{0.3764}\approx 95.2\%.
+\end{aligned}
 $$
 
-That makes the difference between the two numbers obvious: the earlier `75%` was B3's softmax weight between the two previous blocks, while `4.8%` is the **entire previous message's** post-gate share along the final input direction—completely different denominators. And because this attribution freezes weights and gates, if you want to know what happens when you actually ablate L18, you still have to run a new forward pass since the weights and gates will move too.
+Notice how clean that is: the two shares sum to **100%** (`4.8% + 95.2%`), and it's obvious why the previous message ends up at just **4.8%**: first, the gate `gain = [0.4, 0.2]` shrank it down; second, on coordinate 1 it points *against* `x′` (`−0.2` vs `+0.2`, contributing `−0.04`), nearly canceling its `+0.058` push on coordinate 2 and leaving a net dot product of just `0.018`.
+
+That cleanly separates the two numbers people often mix up: the earlier **75%** is just B3's weight *within* the previous-pass message (B3 vs B2), whereas **4.8%** is what the **entire previous-pass message** (B2 and B3 combined) contributes to the final input `x′` after gating—completely different denominators.
+
+Finally, keep in mind that this is post-hoc linear accounting: it freezes the observed weights and gates from one forward pass and splits the sum. It does *not* tell you what happens if you actually delete L18—ablating L18 changes B3's RMS, the softmax weights, and the gate values, so you have to run a fresh forward pass to measure the true causal effect.
 
 ### What Goodfire found in the weights
 {: #goodfire}
