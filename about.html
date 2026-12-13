@@ -1,0 +1,39 @@
+---
+layout: default
+title: About
+description: Nuo Xu’s research interests, experience, and publications.
+---
+<article class="page about">
+  <header>
+    <img src="{{ '/assets/images/profile.webp' | relative_url }}" width="120" height="120" alt="Illustrated avatar of Inui Toko">
+    <h1>{{ site.name }}</h1>
+    <p>I’m building a multimodal omni-model with the LongCat team at Meituan.</p>
+    {% include contact.html %}
+  </header>
+  <h2>Research interests</h2>
+  <p>I work on large language models, multimodal learning, video generation, and the data and training systems behind them. I share ideas, notes, and project updates here. If something sparks a collaboration, I’d love to hear from you.</p>
+  <h2>Experience</h2>
+  <ul class="experience">
+    {% for item in site.data.experience %}
+    <li>
+      <img src="{{ item.icon | prepend: '/assets/images/experience/' | append: '.png' | relative_url }}" alt="" width="44" height="44">
+      <div>
+        <strong>{{ item.name | escape }}</strong>
+        {% if item.focus %}<span>{{ item.focus | escape }}</span>{% endif %}
+      </div>
+      <span class="years">
+        <time>{{ item.start }}</time> – {% if item.end %}<time>{{ item.end }}</time>{% else %}Now{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  <h2>Selected work</h2>
+  {% for work in site.data.works %}
+  <section class="work">
+    <h3><a href="https://arxiv.org/abs/{{ work.id }}">{{ work.title | escape }}</a></h3>
+    <p>{{ work.authors | escape | replace: 'Nuo Xu', '<strong>Nuo Xu</strong>' }} · {{ work.year }}</p>
+    <a href="https://arxiv.org/abs/{{ work.id }}">arXiv:{{ work.id }}</a>
+    <a href="https://github.com/{{ work.github }}">GitHub ↗</a>
+  </section>
+  {% endfor %}
+</article>

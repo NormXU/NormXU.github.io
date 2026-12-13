@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "A Potential Rotation Inconsistency of Dynamic Scaled RoPE"
+cover: phase-shift
 tags: ["LLM"]
 ---
 ### TL;DR

@@ -1,14 +1,13 @@
 ---
 permalink: /404.html
-title: "404: Page not found"
+title: Page not found
 layout: default
-sitemap: false
 ---
-
-<article>
-  <header><h1>404</h1></header>
+<section class="page error">
+  <h1>Page not found</h1>
   <figure>
-    <img src="https://raw.githubusercontent.com/NormXU/NormXU.github.io/main/assets/logo/NotFound.png" alt="Page not found">
-    <figcaption>Logo Credit to: <a href="https://twitter.com/sawaratsuki1004)">Sawaratsuki</a> </figcaption>
+    <img src="{{ '/assets/images/NotFound.png' | relative_url }}" alt="404">
+    <figcaption>Artwork by <a href="https://twitter.com/sawaratsuki1004">Sawaratsuki</a></figcaption>
   </figure>
-</article>
+  <a class="back" href="{{ '/' | relative_url }}">← Back home</a>
+</section>

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "The Compatibility between CUDA, GPU, Base Image, and PyTorch"
+cover: cuda
 tags: ["Engineering"]
 excerpt_separator: <!--more-->
 toc: true

@@ -1,25 +1,24 @@
 ---
 layout: default
 ---
-
-<article>
-  {%- include extensions/click-to-top.html -%}
-  {% include meta.html post=page %}
-  <div class="entry">
-      <div id="markdown-content">
-          {{ page.excerpt }}
-      </div>
-      <div id="table-of-contents">
-          {% toc %}
-      </div>
-      <div id="markdown-content">
-          {{ page.content | remove: page.excerpt }}
-      </div>
+<article class="page article">
+  <header{% if page.cover %} class="illustrated"{% endif %}>
+    {% if page.cover %}
+    <img class="article-cover" src="{{ page.cover | prepend: '/assets/images/covers/' | append: '.webp' | relative_url }}" alt="" fetchpriority="high">
+    {% endif %}
+    <h1>{{ page.title | escape }}</h1>
+    {% assign post = page %}
+    {% include meta.html %}
+  </header>
+  <div class="reading">
+    {% if page.toc %}
+    <details class="contents">
+      <summary>On this page</summary>
+      {% toc %}
+    </details>
+    {% endif %}
+    <div class="prose">{{ content | replace: '<img ', '<img loading="lazy" ' }}</div>
+    <a class="back" href="{{ '/archive/' | relative_url }}">← All articles</a>
   </div>
-  {% if page.comments != false and site.comments.isso or site.comments.disqus %}
-    <hr>
-    {% if site.comments.isso_domain %}<div id="isso-thread"></div>{% endif %}
-    {% if site.comments.disqus_shortname %}<div id="disqus_thread"></div>{% endif %}
-    <noscript>Please enable JavaScript to view comments.</noscript>
-  {% endif %}
+  <a class="to-top" href="#top" aria-label="Back to top" hidden>↑</a>
 </article>

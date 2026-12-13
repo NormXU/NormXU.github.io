@@ -1,10 +1,35 @@
 ---
 layout: default
-title: "Home"
+title: Home
+description: Nuo Xu’s research and writing on multimodal learning, language models, diffusion and training systems.
 ---
+<section class="intro">
+  <div>
+    <h1>{{ site.name }}</h1>
+    <p>I build multimodal models at <strong>Meituan LongCat</strong>. I write about LLMs, long context, diffusion, and training systems.</p>
+    {% include contact.html %}
+  </div>
+  <div class="showcase">
+    <img class="hero" src="{{ '/assets/images/multimodal.webp' | relative_url }}" width="1500" height="700" alt="Text, audio and video flowing into a shared representation" fetchpriority="high">
+  </div>
+</section>
 
-{% if site.show_excerpts %}
-  {% include home.html %}
-{% else %}
-  {% include archive.html title="Posts" %}
-{% endif %}
+<section id="writing" aria-labelledby="writing-title">
+  <div class="toolbar">
+    <h2 id="writing-title">Writing</h2>
+    <div class="filters" hidden>
+      <div role="group" aria-label="Filter by topic">
+        <button data-tag="" aria-pressed="true">All</button>
+        {% for tag in site.tags %}
+        <button data-tag="{{ tag[0] }}" aria-pressed="false">{{ tag[0] }}</button>
+        {% endfor %}
+      </div>
+      <button id="search" aria-controls="query" aria-expanded="false" aria-label="Search articles">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </button>
+    </div>
+  </div>
+  <input hidden id="query" type="search" aria-label="Search titles and topics" placeholder="Search titles and topics…">
+  <p class="empty" role="status" hidden>No posts found. Try another topic or search term.</p>
+  {% include posts.html posts=site.posts illustrated=true %}
+</section>

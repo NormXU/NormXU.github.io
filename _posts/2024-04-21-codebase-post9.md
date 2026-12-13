@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Build a Codebase from Scratch 🚧 (WIP)"
+cover: parallel
 tags: ["Engineering"]
 excerpt_separator: <!--more-->
 toc: true

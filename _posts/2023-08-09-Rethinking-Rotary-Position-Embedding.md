@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Expand the Context Length with RoPE, Part 1 -- RoPE is a β-based Encoding"
+cover: rotary
 tags: ["LLM"]
 ---
 
@@ -36,7 +37,7 @@ Let's say we have trained a model with the input ranging from $$0$$ to $$999$$ r
 
 If we follow the same idea discussed above, the input will now be a $$4$$-dimensional vector. However, the model was trained for a $$3$$-dimensional vector. Therefore, the input with an extra dimension may confuse the model. Some might wonder why can't we reserve extra dimensions in advance? Indeed, we can pre-allocate a few more dimensions. During the training phase with the upper bound as $$1,000$$, they can be set to $$0$$, but during the inference phase with an upper bound as $$2,000$$, the pre-allocate dimension has to be set to value besides $$0$$. This is what we call **Extrapolation**.
 
-![Extrapolation](https://raw.githubusercontent.com/NormXU/NormXU.github.io/main/_data/resources/blog/0/extrapolation.png)
+![Extrapolation](/assets/images/rope/extrapolation.png)
 
 However, the dimensions reserved during the training phase have always been set to $$0$$. If these dimensions were changed to other values during the inference phase, the performance might be significantly harmed. This is because the model is never trained to adapt to those pre-allocated dimension in different values.
 
@@ -44,7 +45,7 @@ However, the dimensions reserved during the training phase have always been set 
 Considering the challenges above, some proposed interpolation instead of extrapolation to compress the value upper bound of $$2,000$$ down to $$1,000$$. For example, the number $$1749$$ can simply compress to $$874.5$$ by dividing $$2$$. Thus, $$874.5$$ can be converted into a three-dimensional vector $$[8,7,4.5]$$. Following this double mapping strategy, the vector $$[7,4,9]$$ now corresponds to $$1498$$. 
 However, the difference between adjacent numbers was $$1$$, but now it is $$0.5$$, making the last dimension more "crowded". Therefore, interpolation usually needs to fine-tune the model to make it adapt to the "crowded" dimensions. 
 
-![interpolation](https://raw.githubusercontent.com/NormXU/NormXU.github.io/main/_data/resources/blog/0/interpolation.png)
+![interpolation](/assets/images/rope/interpolation.png)
 
 You might notice that the extrapolation can also be fine-tuned to adapt to the pre-allocated dimension. Well, that is correct, but the interpolation requires far fewer steps compared to extrapolation. It is because position encoding (both absolute and relative) has taught the model to understand the relative concept rather than precisely knowing what the number it is, that is: the model knows $$875$$ is greater than $$874$$, but it doesn't know what is $$875$$. 
 Given the generalized ability of LLM, injecting the concept that $$874.5$$ is greater than $$874$$ is not particularly challenging. 
@@ -57,7 +58,7 @@ Is there a method that doesn't require adding extra dimensions and can still mai
 
 It is a solution that we are all familiar with, base conversion. A three-digit decimal number can represent $$0$$ to $$999$$. What if it's in hexadecimal? Its maximum value in 16-base can be $$16^3-1=4095 > 1999$$. So, by simply converting to hexadecimal, with a base of 16, such as turning $$1749$$ into $$[6,13,5]$$, a three-dimensional vector can represent a larger range. The cost? Each dimension's value changes from a range of $$0-9$$ to $$0-15$$.
 
-![conversion](https://raw.githubusercontent.com/NormXU/NormXU.github.io/main/_data/resources/blog/0/conversion.png)
+![conversion](/assets/images/rope/conversion.png)
 
 It's indeed a clever idea. As mentioned earlier, what we care about is relative position information in the sequence since a trained model has already learned $$875 > 874$$. This holds true in hexadecimal as well. The model doesn't care what base you use to represent the input, but only the relative information. Now, the only problem would be if the value of each dimension exceeds $$9$$ (values between $$10-15$$), will the model still know how to compare accurately? Luckily, most LLMs have such capability. Based on this hypothesis, we can now extend the range without fine-tuning! Furthermore, to make interpolation more robust, we can use a smaller base like $$\lceil\sqrt[3]{2000}\rceil = 13$$ instead of $$16$$ to limit the value range of each dimension.
 
@@ -144,11 +145,11 @@ From the derivation, we can see that NTK-aware Scaled RoPE cleverly combines int
 
 | context length      | 512(trained) | 4096 (repeated text) | 4096 (non-repeated text) |
 | ------------------- | ------------ |----------------------|--------------------------|
-| Baseline            | 49.41%       | 24.17%               | 23.16%                   \
+| Baseline            | 49.41%       | 24.17%               | 23.16%                   |
 | Baseline-$$\log n$$ | 49.40%       | 24.60%               | 24.02%                   |
-| PI-RoPE             | 49.41%       | 15.04%               | 13.54%                   \
+| PI-RoPE             | 49.41%       | 15.04%               | 13.54%                   |
 | PI-RoPE-$$\log n$$  | 49.40%       | 14.99%               | 16.51%                   |
-| NTK-RoPE            | 49.41%       | 51.28%               | 39.27%                   \
+| NTK-RoPE            | 49.41%       | 51.28%               | 39.27%                   |
 | NTK-RoPE-$$\log n$$ | 49.40%       | ***<u>61.71%</u>***  | ***<u>43.75%</u>***      |
 
 No fine-tuning is applied on all tests. **Baseline**: use extrapolation; **PI（Positional Interpolation)**: replaces extrapolation in Baseline with interpolation; **NTK-RoPE**: replace extrapolation in Baseline with NTK-aware Scaled RoPE; $$\log n$$: apply a scale to optimize self-attention for long context [ref_1](https://openreview.net/forum?id=qc9O2EtrMI-)
@@ -172,7 +173,7 @@ No fine-tuning is applied on all tests. **Baseline**: use extrapolation; **PI（
 In just a few weeks, the open-source community concerning long contexts totally blows our minds. ~~Open~~ClosedAI, you better watch out.
 
 ### Future Research
-please check [part-2](https://normxu.github.io/Rethinking-Rotary-Position-Embedding-2/)
+please check [part-2](/Rethinking-Rotary-Position-Embedding-2/)
 
 ### Reference
 - [YaRN: Efficient Context Window Extension of Large Language Models](https://github.com/jquesnelle/yarn/tree/master)

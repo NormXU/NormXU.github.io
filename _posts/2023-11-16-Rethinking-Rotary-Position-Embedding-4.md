@@ -2,6 +2,7 @@
 layout: post
 title: "The Input Context Length Problem Seems to be Solved"
 excerpt_separator: <!--more-->
+cover: window
 tags: ["LLM"]
 ---
 
@@ -67,7 +68,7 @@ According to [Liu, Xiaoran, et al., 2023](https://arxiv.org/abs/2310.05209)
 
 Therefore, only those dimensions whose wavelength are trained at least one complete period can be extrapolated.
 
-![wavelength](https://raw.githubusercontent.com/NormXU/NormXU.github.io/main/_data/resources/blog/2/wavelength.jpeg)
+![wavelength](/assets/images/context/wavelength.jpeg)
 
 **Figure 1**. The visualized relationship among the period, training Length, and extrapolation, the periods of dimensions
 past the critical dimension (in red) stretch beyond the training context; credited to [Liu, Xiaoran, et al., 2023](https://arxiv.org/abs/2310.05209)
@@ -96,7 +97,7 @@ As long as we can find the sweet point low-bound frequency, the "Out-of-Bound" P
 
 Mistral first introduced the sliding window in their [blog](https://mistral.ai/news/announcing-mistral-7b/). They claim the sliding window attention mechanism can both save compute cost and expand the context length by stacking layers of transformers.
 
-![SWA](https://raw.githubusercontent.com/NormXU/NormXU.github.io/main/_data/resources/blog/2/sw_mistral.png)<br>
+![SWA](/assets/images/context/sw_mistral.png)<br>
 **Figure 2**. Sliding Window Mechanism (SWM); At each attention layer, information can move forward by W tokens at most: after two attention layers, information can move forward by 2W tokens, etc.
 
 At first glance, it seems that Figure 2 is trying to show me that there exists a layer-wise shifting sliding window that can propogate token information to the next layer so that the context input can be extrapolated very long. However, Figure 2 is just to explain how information propagates along the depth of the network.
@@ -126,7 +127,7 @@ and so on.
 
 After Mixtral-8x7B is released recently, people supersingly find that MoE can magically extend the context length without any interpolation / extrapolation tricks we used in DynamicNTKRoPE, YaRN, etc. 
 
-![Mixtral](https://raw.githubusercontent.com/NormXU/NormXU.github.io/main/_data/resources/blog/2/mixtral.jpg)
+![Mixtral](/assets/images/context/mixtral.jpg)
 **Figure 3**. Perplexity evaluation; Mixtral (SMoE) works quite effectively even without the need for any fine-tuning. Moreover, it's worth noting that disabling sliding window attention can actually enhance model's the long context ability.
 
 I have to say Figure 3 is hilarious. It shows that extending the context length is only a byproduct of MoE models, yet it still outperforms YaRN-Mistral, which I once bellieve to be the most promising way for manipulating RoPE to expand the context length.

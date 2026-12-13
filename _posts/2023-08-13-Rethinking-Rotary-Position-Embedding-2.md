@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Expand the Context Length with RoPE, Part 2 -- Further Research about β-Based Encoding"
+cover: mixed-base
 tags: ["LLM"]
 ---
 
@@ -14,7 +15,7 @@ tags: ["LLM"]
 - Introduce a mixture-of-based encoding method, which can significantly enhance LLM performance beyond its pretraining max length, without the need for fine-tuning
 - Introduce a scale factor $$\log n$$ for attention calculation, which can be incorporated either during the pretraining phase or directly applied to an off-the-shell LLM
 <hr>
-In [part 1](https://normxu.github.io/Rethinking-Rotary-Position-Embedding/), we interpret RoPE using a β-based encoding and demonstrated why NTK-aware Scaled RoPE can extend the context length without the need for fine-tuning. Viewing position encoding through the lens of β-based encoding indeed offers me some fresh insights and inspiration.
+In [part 1](/Rethinking-Rotary-Position-Embedding/), we interpret RoPE using a β-based encoding and demonstrated why NTK-aware Scaled RoPE can extend the context length without the need for fine-tuning. Viewing position encoding through the lens of β-based encoding indeed offers me some fresh insights and inspiration.
 
 ### Modification to NTK
 Suppose we encode integer $$n$$ in the $$\beta$$-base, and $$m$$ is the digit of the representation counting from the right.
@@ -29,7 +30,7 @@ where $$\theta_m = \dfrac{n}{\beta^{m-1}}$$, $$\beta= 10000^{2/d}$$
 
 We have successfully demonstrated that the NTK Scale RoPE exhibits extrapolation in the high-frequency dimension (for a large value of m), whereas it shows interpolation in the low-frequency dimension (for a small value of m). Since a densely interpolated dimension can harm the Language Model's (LLM) to accurately compare relative positions, the NTK Scale RoPE successfully mitigates the comparison confusion posed by extrapolation from a base conversion perspective, and ensure each dimension is not too crowded. This approach significantly benefits LLMs that rely on relative positional cues to understand context, enabling them to effectively expand their contextual understanding over pretrained max sequence length without fine-tuning. 
 
->  from translator: If you feel confused about how NTK Scale RoPE combines both interpolation and extrapolation together, I strongly suggest you read the [part 1](https://normxu.github.io/Rethinking-Rotary-Position-Embedding/)
+>  from translator: If you feel confused about how NTK Scale RoPE combines both interpolation and extrapolation together, I strongly suggest you read the [part 1](/Rethinking-Rotary-Position-Embedding/)
 
 Now let’s review **eq2**, notice that cos and sin share the same rotation frequency, which means RoPE encodes n with a base of $$\beta$$ into $$d/2$$ digits. If we want to extend the context length by $$k$$, the intuitive idea is to scale the $$\beta$$ to $$\beta \lambda$$, then:
 
@@ -121,22 +122,22 @@ We follow the same experiment setup as in part 1 and compare the NTK-RoPE-mixed 
 
 | context length            | 512(trained) | 4096 (repeated text) | 4096 (non-repeated text) |
 | ------------------------- | ------------ |----------------------|--------------------------|
-| Baseline                  | 49.41%       | 24.17%               | 23.16%                   \
+| Baseline                  | 49.41%       | 24.17%               | 23.16%                   |
 | Baseline-$$\log n$$       | 49.40%       | 24.60%               | 24.02%                   |
-| PI-RoPE                   | 49.41%       | 15.04%               | 13.54%                   \
+| PI-RoPE                   | 49.41%       | 15.04%               | 13.54%                   |
 | PI-RoPE-$$\log n$$        | 49.40%       | 14.99%               | 16.51%                   |
-| NTK-RoPE                  | 49.41%       | 51.28%               | 39.27%                   \
+| NTK-RoPE                  | 49.41%       | 51.28%               | 39.27%                   |
 | NTK-RoPE-$$\log n$$       | 49.40%       | 61.71%               | 43.75%                   |
-| NTK-RoPE-fixed            | 49.41%       | 51.86%               | 39.61%                   \
-| NTK-RoPE-$$\log n$$-fixed | 49.40%       | 62.85%               | 44.14%                   \
-| NTK-RoPE-mixed            | 49.41%       | 53.09%               | 40.12%                   \
+| NTK-RoPE-fixed            | 49.41%       | 51.86%               | 39.61%                   |
+| NTK-RoPE-$$\log n$$-fixed | 49.40%       | 62.85%               | 44.14%                   |
+| NTK-RoPE-mixed            | 49.41%       | 53.09%               | 40.12%                   |
 | NTK-RoPE-$$\log n$$-mixed | 49.40%       | ***<u>68.91%</u>***  | ***<u>45.41%</u>***      |
 
 From the **Table 1**, we can clearly see when compared to the "NTK-RoPE-old" and "NTK-RoPE-fixed," the mixture-of-base "NTK-RoPE-mixed" shows a significant accuracy improvement without fine-tuning. This effectively provides a 'free lunch' approach to enhance LLM performance in a longer context. In addition, the table shows the scale factor $$\log n$$ can benefit as well. But this trick requires $$\log n$$ to be inserted into attention during the pre-training phase, unaffordable and expensive. 
 
 Can models like LLaMA leverage this technique without the need for pre-training? Based on my experiments, a compromised way is to apply the $$\log n$$ factor only to the attention beyond the pretraining length:
 
-$$\max(1, \log_{\text{maxlen}}n)$$ , where $$\text{maxlen}$$  is the max sequence length during pretraining phase​;
+$$\max(1, \log_{\text{maxlen}}n)$$ , where $$\text{maxlen}$$  is the max sequence length during pretraining phase;
 
 
 

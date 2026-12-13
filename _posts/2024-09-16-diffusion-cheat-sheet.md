@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "A Unified Perspective of Mathematical Diffusion"
+cover: diffusion
 tags: ["Diffusion"]
 ---
 
@@ -185,7 +186,7 @@ $$x_{\text{data}}$$ prediction is problematic at low noise levels, because $$x_{
 
 Noise prediction can be problematic at high noise levels, because any error in will get amplified in 
 
-$$x_{\text{pred}} = (x_t - \sqrt{1 − \bar{\gamma_t}}\ \varepsilon) / (\sqrt{\bar{\alpha_t}})$$
+$$x_{\text{pred}} = (x_t - \sqrt{1 - \bar{\gamma_t}}\ \varepsilon) / (\sqrt{\bar{\alpha_t}})$$
 
 as  $$\sqrt{\bar{\alpha_t}}$$ is close to 0. It means that small changes create a large loss under some weightings. [$$^{\text{sec Training}}$$](https://diffusionflow.github.io/)
 
@@ -223,7 +224,7 @@ which implies that:
 
 $$\dot{\sigma_t} = - \frac{\alpha_t \dot{\alpha_t}}{\sigma_t}$$
 
-Substituting into Equation (3) for $$u_t​$$, we get:
+Substituting into Equation (3) for $$u_t$$, we get:
 
 $$u_t = \dot{\alpha_t} \cdot x_{\text{data}} - \frac{\alpha_t \dot{\alpha_t}}{\sigma_t} \cdot x_{\text{noise}}$$
 

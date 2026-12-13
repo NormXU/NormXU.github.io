@@ -1,0 +1,21 @@
+- name: Meituan · LongCat
+  icon: longcat
+  focus: Multimodal learning and omni-models
+  start: 2025
+
+- name: Moonshot AI
+  icon: kimi
+  focus: Video generation
+  start: 2024
+  end: 2025
+
+- name: DataGrand
+  icon: datagrand
+  focus: Optical character recognition
+  start: 2019
+  end: 2023
+
+- name: Johns Hopkins University
+  icon: jhu
+  start: 2017
+  end: 2019

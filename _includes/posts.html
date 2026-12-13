@@ -1,0 +1,14 @@
+<ul class="posts">
+  {% for post in include.posts %}
+  <li data-tags="{{ post.tags | join: ' ' }}">
+    {% if include.illustrated and post.cover %}
+    <img class="cover" alt="" loading="lazy" width="128" height="80" src="{{ post.cover | prepend: '/assets/images/covers/' | append: '.webp' | relative_url }}">
+    {% endif %}
+    <div>
+      <h3><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h3>
+      {% include meta.html %}
+    </div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+  </li>
+  {% endfor %}
+</ul>

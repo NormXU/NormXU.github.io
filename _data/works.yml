@@ -1,0 +1,23 @@
+- title: "MMDuet2: Enhancing Proactive Interaction of Video MLLMs with Multi-Turn Reinforcement Learning"
+  authors: Yueqian Wang, Songxiang Liu, Disong Wang, Nuo Xu, Guanglu Wan, Huishuai Zhang, Dongyan Zhao
+  year: 2025
+  id: "2512.06810"
+  github: yellow-binary-tree/mmduet2
+
+- title: "LongCat-Flash-Omni Technical Report"
+  authors: Meituan LongCat Team
+  year: 2025
+  id: "2511.00279"
+  github: meituan-longcat/LongCat-Flash-Omni
+
+- title: "Kimi-VL Technical Report"
+  authors: Kimi Team
+  year: 2025
+  id: "2504.07491"
+  github: MoonshotAI/Kimi-VL
+
+- title: "PARAGRAPH2GRAPH: A GNN-based Framework for Layout Paragraph Analysis"
+  authors: Wei, Shu & Nuo Xu
+  year: 2023
+  id: "2304.11810"
+  github: NormXU/Layout2Graph

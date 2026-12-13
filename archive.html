@@ -1,7 +1,12 @@
 ---
-title: "Archive"
+title: Archive
 layout: default
-sitemap: false
 ---
-
-{% include archive.html %}
+<section class="page">
+  <h1>Archive</h1>
+  {% assign years = site.posts | group_by_exp: 'post', 'post.date | date: "%Y"' %}
+  {% for year in years %}
+  <h2>{{ year.name }}</h2>
+  {% include posts.html posts=year.items %}
+  {% endfor %}
+</section>
