@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can Looped Transformers Really Replace Chain of Thought? · まいどぅー</title>
+  <meta name="author" content="Norm Inui">
+  <meta name="description" content="Walk through all 48 frames of Goodfire’s Inkling 2 Mini diagram, from attention residuals and cross-loop gates to whether looping actually shortens CoT.">
+  <link rel="canonical" href="https://normxu.github.io/loops-and-cot/">
+  
+  <link rel="alternate" hreflang="en" href="https://normxu.github.io/loops-and-cot/">
+  <link rel="alternate" hreflang="zh-CN" href="https://normxu.github.io/zh/loops-and-cot/">
+  <link rel="alternate" hreflang="x-default" href="https://normxu.github.io/loops-and-cot/">
+  
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="alternate" href="/feed.xml" type="application/atom+xml" title="まいどぅー">
+  <script>
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme() {
+      let choice;
+      try { choice = localStorage.getItem('theme'); } catch {}
+      document.documentElement.dataset.theme = choice || (systemTheme.matches ? 'dark' : 'light');
+    }
+    applyTheme();
+    systemTheme.addEventListener('change', applyTheme);
+  </script>
+  
+  <link rel="stylesheet" href="/assets/katex/katex.min.css">
+  <script defer src="/assets/katex/katex.min.js"></script>
+  <script defer src="/assets/katex/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('.prose'))"></script>
+  
+  
+  <link rel="stylesheet" href="/assets/site.css?v=1797177353">
+  <script defer src="/assets/site.js?v=1797177353"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="/" lang="ja">
+      <img src="/assets/mark.svg" width="42" height="35" alt="">
+      まいどぅー
+    </a>
+    <nav aria-label="Main">
+      
+      <a href="/">Home</a>
+      
+      <a href="/archive/">Archive</a>
+      
+      <a href="/about/">About</a>
+      
+      <button id="theme" hidden aria-label="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main id="main"><article class="page article">
+  <header class="illustrated">
+    
+    <img class="article-cover" src="/assets/images/covers/loop.webp" alt="" fetchpriority="high">
+    
+    <h1>Can Looped Transformers Really Replace Chain of Thought?</h1>
+    
+    <div class="meta">
+  <time datetime="2026-12-13T02:00:00+00:00">Dec 13, 2026</time>
+  
+  <a class="llm" href="/t/llm.html">LLM</a>
+  
+</div>
+
+    
+    <div class="languages" role="group" aria-label="语言 / Language">
+      <a lang="en" hreflang="en" href="/loops-and-cot/" aria-current="page">English</a>
+      <a lang="zh-CN" hreflang="zh-CN" href="/zh/loops-and-cot/">中文</a>
+    </div>
+    
+  </header>
+  <div class="reading">
+    
+    <div class="prose"><p><strong>Looped architectures</strong> have suddenly become one of the hottest bets in LLM design. More new models are leaning into recurrence, and word around the community is that frontier models like Astra and Fable are already using loops under the hood. Closed models don’t let us look inside, so if you actually want to understand how a looped Transformer ticks, you need a strong open-weight model to take apart. <strong>Inkling 2 Mini</strong> is exactly that—open weights, competitive benchmarks, and paired with a detailed mechanistic write-up from Goodfire—making it an ideal specimen for studying loops from the ground up.</p>
+
+<p>The first time I watched <a href="https://www.goodfire.com/research/interpreting-inkling-2-mini/">Goodfire’s animation</a>, I kept scrubbing back and forth between frames 18 and 19. We just finished layer 18 (L18), and on the very next frame we’re suddenly back at L7. So what’s actually different the second time around?</p>
+
+<p>This is the easiest part of the architecture to misremember. Intuitively, you might picture a loop as piping L18’s output straight back into L7—but Inkling 2 Mini doesn’t work that way. <strong>On pass two, L7 re-reads the same embedding and prelude it saw on pass one, and separately pulls in the two finished block sums left behind by pass one.</strong> The cleanest way to see how those two streams combine is to pick a single token and walk through the attention and MoE sublayers one step at a time.</p>
+
+<ul>
+  <li><a href="#trace">Frame viewer</a> · <a href="#inkling">Counting 48 steps</a> · <a href="#boundary">Pass boundaries</a> · <a href="#coda">From coda to logits</a></li>
+  <li><a href="#residual">Three kinds of attention</a> · <a href="#worked">L8 by hand</a> · <a href="#forward">Pseudocode</a> · <a href="#attribution">Where 52% comes from</a> · <a href="#goodfire">Coordinate 2027</a></li>
+  <li><a href="#training">Training</a> · <a href="#passes">Variable passes</a> · <a href="#cot">Can loops replace CoT?</a> · <a href="#routing">MoR appendix</a></li>
+</ul>
+
+<h2 id="trace">Goodfire, frame by frame</h2>
+
+<p>Start by getting your bearings on the diagram below: the black outline highlights whichever layer is currently reading its input; black arrows pull from sources already computed in the current pass, while teal and orange arrows reach back to B2 and B3 from the previous pass; and the numbers inside the blue cells show each layer’s average contribution to that input. One easy trap to avoid: the percentage next to an arrow is the <strong>whole block’s</strong> share, which already includes all the individual layers inside that block—don’t add them twice.</p>
+
+<p>The original GIF jumps every half second, which is way too fast to follow. Here the viewer starts paused so you can scrub the slider or step through with the arrow buttons, with a short reading note beside every frame. Keep in mind that frames labeled <code class="language-plaintext highlighter-rouge">Q</code> only show the query branch; K, V, and the MoE each have their own readers, so you can’t copy these percentages straight over to them.</p>
+
+<p>The read/write table underneath is generated from the equations in Goodfire’s appendix. The shorthand is simple: <code class="language-plaintext highlighter-rouge">E</code> is the embedding, <code class="language-plaintext highlighter-rouge">B</code> is a completed block, <code class="language-plaintext highlighter-rouge">S</code> is the running partial sum of the block currently being computed, and <code class="language-plaintext highlighter-rouge">S′</code> is that same partial sum right after attention writes and before MoE does. The percentages come from the original figure while the table lists every <em>available</em> source, so a <code class="language-plaintext highlighter-rouge">0%</code> label usually just means a tiny value rounded down—the edge is still live in the graph.</p>
+
+<div class="ink-reader" data-inkling="mini" hidden="">
+  <div class="ink-controls">
+    <button type="button" data-prev="" aria-label="Previous step">←</button>
+    <button type="button" data-play="">Play</button>
+    <button type="button" data-next="" aria-label="Next step">→</button>
+    <strong data-count=""></strong>
+    <input type="range" min="1" max="48" value="1" aria-label="Step" />
+  </div>
+  <div class="ink-jumps">
+    <button type="button" data-step="1">Prelude</button>
+    <button type="button" data-pass="1">Loop 1</button><button type="button" data-pass="2">Loop 2</button><button type="button" data-pass="3">Loop 3</button>
+    <button type="button" data-step="43">Coda</button>
+  </div>
+  <div class="ink-grid">
+    <a data-full="" href="/assets/images/loop/frames/1.webp"><img loading="lazy" width="1161" height="1223" alt="Goodfire Figure 4" src="/assets/images/loop/frames/1.webp" /></a>
+    <div>
+      <strong data-title=""></strong>
+      <div data-notes="">
+        
+        <div hidden="">No earlier layer exists. The embedding supplies the entire input.</div>
+        
+        <div hidden="">L2 reads L1 (71%) and the embedding (29%).</div>
+        
+        <div hidden="">L2 supplies 61% and L1 still supplies 25%. Earlier writes survive in the sum.</div>
+        
+        <div hidden="">L3 and L2 contribute 46% and 33% despite sharing a block coefficient.</div>
+        
+        <div hidden="">L4 contributes 35%. The embedding share rises again to 14%.</div>
+        
+        <div hidden="">L5 and L4 supply 32% and 24%. The two writes of L6 finish the prelude.</div>
+        
+        <div hidden="">B2 starts empty. L6 contributes 45%. There is no earlier pass.</div>
+        
+        <div hidden="">L7 contributes 84%. Compare this with frames 20 and 32.</div>
+        
+        <div hidden="">L8 and L7 supply 47% and 44%. Both layer results remain in B2.</div>
+        
+        <div hidden="">L9, L8 and L7 contribute 36%, 31% and 28% through one partial sum.</div>
+        
+        <div hidden="">L10 supplies 32%, while L7 still contributes 17%.</div>
+        
+        <div hidden="">L11 contributes 41%. L12 completes the first B2 sum.</div>
+        
+        <div hidden="">B3 starts empty. L12 and L11 contribute 33% and 21% through completed B2.</div>
+        
+        <div hidden="">B3 now contains L13 (66%). L12 in B2 still contributes 12%.</div>
+        
+        <div hidden="">L14 and L13 supply 35% and 29%. L12 across the boundary adds 14%.</div>
+        
+        <div hidden="">L15 contributes 31% and L14 20% through the growing B3 sum.</div>
+        
+        <div hidden="">L16 accounts for 31%. L12 in B2 still contributes 4%.</div>
+        
+        <div hidden="">L17 contributes 35%. Finish L18 before handing both block sums to pass two.</div>
+        
+        <div hidden="">L7 restarts with an empty B2. Prior B3 and B2 supply about 69% and 17%. L18’s 40% is already part of B3.</div>
+        
+        <div hidden="">Current L7 supplies 52%. Prior B3 and B2 contribute about 34% and 11%. These are shares, not raw reader weights.</div>
+        
+        <div hidden="">Current L7 (29%) outweighs the more recent L8 (26%). Prior B3 contributes 34%.</div>
+        
+        <div hidden="">Current L7, L8 and L9 each supply roughly a fifth. Prior B3 drops to 27%.</div>
+        
+        <div hidden="">Current L10 contributes 20%. Prior B3 supplies 28%, including 18% of the input from L18.</div>
+        
+        <div hidden="">Prior B2 falls to about 2%, B3 still supplies 34%. This layer finishes current B2.</div>
+        
+        <div hidden="">L13 can read the new B2 directly. Prior B2 rounds to 0%, while prior B3 contributes 39%.</div>
+        
+        <div hidden="">Current L13 supplies 42% and prior B3 35%. Both passes contribute through B3.</div>
+        
+        <div hidden="">Current L14 and L13 contribute 26% and 20%. Prior B3 adds 25%.</div>
+        
+        <div hidden="">Current L15 contributes 24% and prior B3 26%. One number covers a layer and the other a whole block.</div>
+        
+        <div hidden="">Prior B3 rises to 34%. Current L16 contributes 22%. Cross-pass shares need not decrease with depth.</div>
+        
+        <div hidden="">Current L17 supplies 27% and prior B3 28%. The new pair replaces the first-pass message after this layer.</div>
+        
+        <div hidden="">L7 now reads pass two. B3 and B2 supply 65% and 13%. There is no direct colored edge from pass one.</div>
+        
+        <div hidden="">Current L7 supplies 50%, prior B3 and B2 35% and 11%. Same layer as frame 20, different inputs.</div>
+        
+        <div hidden="">Current L7 and L8 contribute 30% and 24%. Prior L18’s 19% is included in B3.</div>
+        
+        <div hidden="">Prior B3 and B2 supply 30% and 8%. Current L9 contributes 20%.</div>
+        
+        <div hidden="">Prior B3 still supplies 30%. Current L10 adds 18% and L7 still contributes 15%.</div>
+        
+        <div hidden="">Prior B3 supplies 39% and B2 about 1%. This completes the last B2.</div>
+        
+        <div hidden="">L13 directly reads current B2. Prior B3 supplies 42%. Compare frame 25.</div>
+        
+        <div hidden="">Current L13 contributes 41% and prior B3 39%. The final B3 sum has just begun.</div>
+        
+        <div hidden="">Current L14 contributes 25%. Prior B3 adds 29%, including 15% from L18.</div>
+        
+        <div hidden="">Current L15 contributes 25%. Prior B3 remains at 29%, with a different mix of layer contributions.</div>
+        
+        <div hidden="">Current L16 supplies 22%. Prior B3 adds 36%, including 18% of the input from L18.</div>
+        
+        <div hidden="">Current L17 supplies 32%. The final B2 and B3 go to the coda. There is no fourth pass.</div>
+        
+        <div hidden="">L19 starts B4. Final-pass L18 and L17 each supply 20% via depth reads. The cross-loop channel is finished.</div>
+        
+        <div hidden="">L19 supplies 15% and the embedding 11%. The original input is still directly available.</div>
+        
+        <div hidden="">L19 and L20 each supply 8%. Final-pass L18 and L17 contribute 22% and 21%.</div>
+        
+        <div hidden="">Final-pass L18 and L17 supply 36% and 25%. B4 still reads B3 directly.</div>
+        
+        <div hidden="">Final-pass L18 contributes 30%. L22 contributes 2%. The most recent layer needn't dominate.</div>
+        
+        <div hidden="">This is the input to L24. Final-pass L18 and L17 supply 46% and 29%. The final block read, normalization and vocabulary projection still follow.</div>
+        
+      </div>
+      <div class="ink-jumps">
+        
+        <button type="button" data-frame="7">#7</button>
+        
+        <button type="button" data-frame="18">#18</button>
+        
+        <button type="button" data-frame="19">#19</button>
+        
+        <button type="button" data-frame="20">#20</button>
+        
+        <button type="button" data-frame="25">#25</button>
+        
+        <button type="button" data-frame="42">#42</button>
+        
+        <button type="button" data-frame="43">#43</button>
+        
+        <button type="button" data-frame="48">#48</button>
+        
+      </div>
+      <small>Open the image for full size. Loop buttons compare the same layer across passes.</small>
+    </div>
+  </div>
+  <div data-path=""></div>
+</div>
+<p><small>Goodfire · <a href="https://www.goodfire.com/research/interpreting-inkling-2-mini/">Interpreting Inkling 2 Mini, Fig. 4</a> · <a href="/assets/images/loop/goodfire-figure-4.gif">Original GIF</a></small></p>
+
+<h2 id="inkling">Inside Inkling 2 Mini</h2>
+
+<p><a href="https://www.goodfire.com/research/interpreting-inkling-2-mini/">Goodfire’s animation</a> traces Mini across 48 frames, one per layer application. Because the middle section repeats three times, frame 19 is actually L7 on pass two, and you don’t reach L19 itself until frame 43.</p>
+
+<figure class="research-figure">
+  <a href="/assets/images/loop/inkling-loop.png"><img loading="lazy" src="/assets/images/loop/inkling-loop.png" width="1320" height="1042" alt="Each pass through the two middle blocks can read the prelude." /></a>
+  <figcaption>Each pass through the two middle blocks can read the prelude. Source: <a href="https://thinkingmachines.ai/news/inkling-2-mini/">Thinking Machines Lab, Introducing Inkling 2 Mini</a></figcaption>
+</figure>
+
+<table>
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>Layers</th>
+      <th style="text-align: right">Passes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Prelude</td>
+      <td>1–6</td>
+      <td style="text-align: right">1</td>
+    </tr>
+    <tr>
+      <td>Block 2</td>
+      <td>7–12</td>
+      <td style="text-align: right">3</td>
+    </tr>
+    <tr>
+      <td>Block 3</td>
+      <td>13–18</td>
+      <td style="text-align: right">3</td>
+    </tr>
+    <tr>
+      <td>Coda</td>
+      <td>19–24</td>
+      <td style="text-align: right">1</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The checkpoint only stores 24 physical layers, which unroll into 6 + 12 × 3 + 6 = 48 layer applications. Total parameter count is 26.4B: a single straight-through pass activates roughly 3.4B parameters per token, and counting the two extra middle passes brings effective weight activations up to 5.4B per token. Every MoE layer routes to 8 of 128 experts, and sequence attention mixes local-window and global layers.</p>
+
+<p>If all 48 frames feel overwhelming on a first pass, jump straight to these checkpoints:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Frames</th>
+      <th>Where to look</th>
+      <th>What happens next</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="#mini-1">1</a> → <a href="#mini-6">6</a></td>
+      <td>Bottom left, B1</td>
+      <td>Finish the prelude once; all three loop passes can read it directly</td>
+    </tr>
+    <tr>
+      <td><a href="#mini-7">7</a> → <a href="#mini-18">18</a></td>
+      <td>Left column, bottom up</td>
+      <td>First run through B2 and B3, with no prior pass yet</td>
+    </tr>
+    <tr>
+      <td><a href="#mini-19">19</a> → <a href="#mini-20">20</a></td>
+      <td>Middle column, L7 and L8</td>
+      <td>L7 gets cross-loop messages; L8 also sees current-pass L7</td>
+    </tr>
+    <tr>
+      <td><a href="#mini-25">25</a> → <a href="#mini-30">30</a></td>
+      <td>Middle B3</td>
+      <td>Reads current completed B2 alongside previous B2 and B3</td>
+    </tr>
+    <tr>
+      <td><a href="#mini-31">31</a> → <a href="#mini-42">42</a></td>
+      <td>Right column</td>
+      <td>Reuses L7–18 weights, swapping in pass two’s messages</td>
+    </tr>
+    <tr>
+      <td><a href="#mini-43">43</a> → <a href="#mini-48">48</a></td>
+      <td>Top right, B4</td>
+      <td>Coda reads final B2 and B3 directly and exits the loop</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>To see what reusing the same weights actually changes across passes, click back and forth between <a href="#mini-8">frame 8</a>, <a href="#mini-20">frame 20</a>, and <a href="#mini-32">frame 32</a>. All three are L8, yet current-pass L7’s share drops from 84% to 52% and then 50% as cross-loop input joins the mix (of course, that’s a shift in relative share, not evidence that L7’s raw output shrank by half).</p>
+
+<p>Here are the main specs from the <a href="https://thinkingmachines.ai/model-card/inkling-2-mini/">model card</a> and <a href="https://www.goodfire.com/research/interpreting-inkling-2-mini/">Goodfire’s appendix</a> for quick reference:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Property</th>
+      <th>Production Mini</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Release and license</td>
+      <td>November 20, 2026 · Apache 2.0</td>
+    </tr>
+    <tr>
+      <td>Hidden size</td>
+      <td>2,304 · 6 layers per block, attention then MoE in each layer</td>
+    </tr>
+    <tr>
+      <td>Modalities</td>
+      <td>ViT encodes images into the shared space; decoder jointly processes image and text tokens and emits text</td>
+    </tr>
+    <tr>
+      <td>Context window</td>
+      <td>Up to 1M tokens</td>
+    </tr>
+    <tr>
+      <td>Weights</td>
+      <td>~20 GB in mixed NVFP4 and MXFP8 (runtime KV cache and activations are extra)</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="boundary">Frames 18 → 19 · What survives a pass boundary?</h3>
+
+<p>Start at <a href="#mini-18">frame 18</a>. The black box sits on L18 right before it reads its input. At this moment it can see <code class="language-plaintext highlighter-rouge">E</code>, <code class="language-plaintext highlighter-rouge">B1</code>, the completed <code class="language-plaintext highlighter-rouge">B2</code> from pass one, and the partial sum <code class="language-plaintext highlighter-rouge">S3</code> accumulated by L13–17. In other words, pass one’s <code class="language-plaintext highlighter-rouge">B3</code> is still missing its last two writes—only after L18’s attention and MoE finish writing do we freeze pass one’s <code class="language-plaintext highlighter-rouge">(B2, B3)</code> as a saved pair.</p>
+
+<p>Step forward to <a href="#mini-19">frame 19</a>. As pass two begins, the working sums <code class="language-plaintext highlighter-rouge">S2</code> and <code class="language-plaintext highlighter-rouge">S3</code> reset to empty, while that saved <code class="language-plaintext highlighter-rouge">(B2, B3)</code> pair from pass one stays untouched. L7 on pass two now reads along two paths:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Path</th>
+      <th>Available sources</th>
+      <th>What’s special about this frame</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Black (depth-wise)</td>
+      <td>E and B1</td>
+      <td>L7 hasn’t written yet, so pass two’s B2 is still empty</td>
+    </tr>
+    <tr>
+      <td>Teal and orange (cross-loop)</td>
+      <td>B2 and B3 from pass one</td>
+      <td>Both blocks are complete, including L18’s writes from pass one</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Quick sanity check on the numbers: the orange <code class="language-plaintext highlighter-rouge">69%</code> already includes the <code class="language-plaintext highlighter-rouge">40%</code> sitting on L18’s row, so adding 69%, 17%, and 40% would double-count L18. The cleaner way to read it is that the entire previous-pass path accounts for about 86%, leaving roughly 14% for the current depth-wise read.</p>
+
+<h3 id="frames-20--25--when-can-we-overwrite-b2">Frames 20 → 25 · When can we overwrite B2?</h3>
+
+<p>By <a href="#mini-20">frame 20</a> (L8 on pass two), L7 has finished writing, so the black path picks up <code class="language-plaintext highlighter-rouge">S2</code>, while the cross-loop path still points at pass one’s <code class="language-plaintext highlighter-rouge">B2</code> and <code class="language-plaintext highlighter-rouge">B3</code>. Four frames later, once L12 finishes in <a href="#mini-24">frame 24</a>, pass two’s <code class="language-plaintext highlighter-rouge">B2</code> is complete.</p>
+
+<p>If you’re implementing this from scratch, it’s super tempting to overwrite the old <code class="language-plaintext highlighter-rouge">B2</code> buffer right here—don’t. <a href="#mini-25">Frame 25</a> shows why: L13 reads <strong>pass two’s B2</strong> along the black path and <strong>pass one’s B2</strong> along the teal path at the exact same time. Both versions have to stay alive simultaneously. Even though the teal arrow rounds to <code class="language-plaintext highlighter-rouge">0%</code> in this frame, the edge is still in the computation graph. You only swap in the new <code class="language-plaintext highlighter-rouge">(B2, B3)</code> pair together after L18 finishes in <a href="#mini-30">frame 30</a>.</p>
+
+<h3 id="coda">Frames 42 → 48 · Leaving the loop</h3>
+
+<p>Once L18 finishes pass three in <a href="#mini-42">frame 42</a>, <a href="#mini-43">frame 43</a> moves into the coda at L19. From here on, the loop is over: the depth-wise read pulls <code class="language-plaintext highlighter-rouge">B2</code> and <code class="language-plaintext highlighter-rouge">B3</code> directly from pass three alongside <code class="language-plaintext highlighter-rouge">E</code> and <code class="language-plaintext highlighter-rouge">B1</code>, and with no fourth pass ahead, the cross-loop gate drops out.</p>
+
+<p>Finally, stop on <a href="#mini-48">frame 48</a>. Remember that the outline highlights L24’s <strong>input</strong>—L24 still needs to complete its attention and MoE writes to finish <code class="language-plaintext highlighter-rouge">B4</code>. After that comes one final five-source depth-wise read before computing logits:</p>
+
+\[h_{\rm out}=\operatorname{DepthRead}(E,B_1,B_2^{[3]},B_3^{[3]},B_4),\qquad
+\mathrm{logits}=\operatorname{Unembed}(\operatorname{RMSNorm}(h_{\rm out})).\]
+
+<p>One easy thing to lose sight of: all 48 frames belong to <strong>a single next-token prediction</strong>. Stepping through frames changes the layer and loop pass, not the length of the sequence.</p>
+
+<h2 id="residual">Attention residuals and cross-loop messages</h2>
+
+<p>In a standard Transformer, every sublayer simply adds its output into one flat residual stream. Inkling 2 Mini replaces that with block-wise accumulation plus learned, selective reads. <a href="https://www.goodfire.com/research/interpreting-inkling-2-mini/">Goodfire’s write-up</a> unpacks this cleanly—there are actually <strong>three</strong> distinct kinds of attention at play, and for the first two we hold the token position fixed. Let’s walk through what happens as we compute the query input for L8 on pass two.</p>
+
+<p>First, the block notation. Treat the normalized embedding as block 0; every other block starts at zero and sums only the outputs of its own six layers. Parentheses around ℓ mean the state <strong>just before layer ℓ runs</strong>, while square brackets around r mean the <strong>completed result of pass r</strong>:</p>
+
+\[v_0=\operatorname{RMSNorm}(e_x),\qquad
+v_i^{(\ell)}=\sum_{\substack{j\in B_i\\j&lt;\ell}}
+(o_{\rm attn}^{(j)}+o_{\rm moe}^{(j)}).\]
+
+<p>So right as we enter L8, block 2 only holds L7’s attention and MoE outputs—L8 hasn’t run yet, and L9 obviously isn’t there. When a new pass starts, this running sum resets to zero, while the finished block sums from the previous pass are kept on the side for cross-loop reads.</p>
+
+<p>Call the set of blocks currently available to read S. <strong>Depth-wise attention</strong> uses a learned query vector q to score each available block and take a weighted mixture:</p>
+
+\[\hat v_j=\frac{v_j}{\operatorname{RMS}(v_j)},\qquad
+\alpha_j=\operatorname{softmax}_{j\in S}
+\left(\frac{q^\top\hat v_j}{\sqrt{d}}\right),\qquad
+x=\sum_{j\in S}\alpha_j\hat v_j.\]
+
+<p>Notice that this softmax runs over <em>blocks</em>, not sequence positions. Even at a 1M-token context length, L8 still has only three current-pass sources to choose from. Also, this q is a learned reader parameter, distinct from the sequence-attention query Q we’ll project a few steps later.</p>
+
+<p>Putting the two block-level reads side by side makes the structure click:</p>
+
+<ul>
+  <li><strong>Depth-wise attention</strong> reads across the <strong>current pass</strong>. Entering L8 on pass two, it reads from the embedding, the completed prelude, and block 2’s partial sum after L7.</li>
+  <li><strong>Cross-loop attention</strong> reads from the <strong>previous pass</strong>. Because both block 2 and block 3 finished in pass one, L8 on pass two can already pull in a representation that contains pass one’s L18 output. Each of Q, K, V, and MoE has its own reader weights.</li>
+</ul>
+
+<p>Indexing the branch by s and writing hats for normalized block vectors (suppressing the layer index), the cross-loop read looks completely symmetric:</p>
+
+\[\beta_{j,s}=\mathrm{softmax}_{j\in\{2,3\}}
+\left(\frac{u_s^\top\hat v_j^{[r-1]}}{\sqrt d}\right),
+\qquad m_s=\sum_{j=2}^3\beta_{j,s}\hat v_j^{[r-1]}.\]
+
+<p>Now we have two 2,304-dimensional vectors in hand: the current-pass read x and the previous-pass message m. To merge them, Inkling uses a low-rank gate: RMSNorm both vectors, concatenate them into 4,608 dimensions, project down through a 64-dimensional bottleneck z, and project back out to 2,304 dimensions separately for <code class="language-plaintext highlighter-rouge">keep</code> (κ) and <code class="language-plaintext highlighter-rouge">gain</code> (γ):</p>
+
+\[\begin{aligned}
+z &amp;= P[\mathrm{RMSNorm}(x);\mathrm{RMSNorm}(m)],\\
+\kappa &amp;= 1-\tanh(Fz),\quad \gamma=\tanh(Gz),\\
+x' &amp;= \kappa\odot x+\gamma\odot m.
+\end{aligned}\]
+
+<p>It’s a neat parameterization: <code class="language-plaintext highlighter-rouge">keep</code> spans (0, 2) and <code class="language-plaintext highlighter-rouge">gain</code> spans (−1, 1), and they don’t have to sum to 1. That means the model can amplify or damp the current read, add the prior message, or even <em>subtract</em> components from the previous pass. When TML first enabled looping during training, they initialized <code class="language-plaintext highlighter-rouge">gain</code> to zero so the model started out behaving like a normal non-looped network and gradually learned to mix in cross-loop messages.</p>
+
+<p>In column-vector shapes, P is 64 × 4,608 while F and G are each 2,304 × 64—a 64-dimensional bottleneck steering 2,304 coordinates. On pass one there’s no previous message yet, so x goes straight through; from pass two onward, even L7 can immediately draw on what L18 computed at the end of the prior pass.</p>
+
+<h3 id="worked">Working through Q at L8 on pass two</h3>
+
+<p>Formulas are much easier to trust once you push actual numbers through them. Let’s shrink the hidden dimension to 2 and make up a clean toy example (assuming the vectors below are already normalized and the weights in the top three and bottom two rows are post-softmax):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Source</th>
+      <th>Vector</th>
+      <th style="text-align: right">Weight</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Embedding</td>
+      <td>[1, 1]</td>
+      <td style="text-align: right">0.50</td>
+    </tr>
+    <tr>
+      <td>Prelude</td>
+      <td>[1, −1]</td>
+      <td style="text-align: right">0.20</td>
+    </tr>
+    <tr>
+      <td>Partial block 2, current pass</td>
+      <td>[−1, 1]</td>
+      <td style="text-align: right">0.30</td>
+    </tr>
+    <tr>
+      <td>Block 2, previous pass</td>
+      <td>[1, −1]</td>
+      <td style="text-align: right">0.25</td>
+    </tr>
+    <tr>
+      <td>Block 3, previous pass</td>
+      <td>[−1, 1]</td>
+      <td style="text-align: right">0.75</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Take the weighted sums for the current read x and the cross-loop message m:</p>
+
+\[\begin{aligned}
+x_Q &amp;= 0.5[1,1]+0.2[1,-1]+0.3[-1,1]=[0.4,0.6],\\
+m_Q &amp;= 0.25[1,-1]+0.75[-1,1]=[-0.5,0.5].
+\end{aligned}\]
+
+<p>Now suppose the gate outputs <code class="language-plaintext highlighter-rouge">keep = [1, 0.8]</code> and <code class="language-plaintext highlighter-rouge">gain = [0.4, 0.2]</code>. Multiplying elementwise and adding gives:</p>
+
+\[\begin{aligned}
+x'_Q&amp;=[1,0.8]\odot[0.4,0.6]+[0.4,0.2]\odot[-0.5,0.5]\\
+&amp;=[0.2,0.58].
+\end{aligned}\]
+
+<figure class="research-figure">
+  <a href="/assets/images/loop/message.svg"><img loading="lazy" src="/assets/images/loop/message.svg" width="680" height="485" alt="Pass two at L8. Each branch reads a weighted mixture. Multiply by keep and gain elementwise, then add. The network computing both gates from x and m is omitted." /></a>
+  <figcaption>Pass two at L8. Each branch reads a weighted mixture. Multiply by keep and gain elementwise, then add. The network computing both gates from x and m is omitted.</figcaption>
+</figure>
+
+<p>Coordinate by coordinate: the first coordinate keeps all 0.4 from the current pass and subtracts 0.2 from the previous pass; the second scales 0.6 down by 0.8 and adds 0.1. Notice that <strong><code class="language-plaintext highlighter-rouge">[0.2, 0.58]</code> is just the pre-projection input</strong>—it’s neither Q itself nor something you add back into block 2.</p>
+
+<p>Stack every token’s pre-projection input as rows of X′, run the same read-and-gate flow independently for K and V, and <em>then</em> run ordinary sequence self-attention (writing a single head, omitting positional encoding, and folding causal/local masks into M):</p>
+
+\[\begin{aligned}
+Q &amp;= \operatorname{RMSNorm}(X'_Q) W_Q,\quad
+K = \operatorname{RMSNorm}(X'_K) W_K,\quad
+V = \operatorname{RMSNorm}(X'_V) W_V,\\
+O_{\rm attn} &amp;= \operatorname{softmax}\left(
+\frac{QK^\top}{\sqrt{d_k}}+M\right)V W_O.
+\end{aligned}\]
+
+<p>Here is where softmax finally runs across sequence positions. As soon as attention finishes, we add this token’s output into block 2 to form the updated running sum s. The MoE sublayer then performs its own depth-wise read over the embedding, prelude, and <strong>this freshly updated s</strong>, blends in its own cross-loop message, and adds its output to block 2:</p>
+
+\[\begin{aligned}
+s &amp;= v_2^{(8)} + o_{\rm attn}^{(8)},\\
+v_2^{(9)} &amp;= s + \operatorname{MoE}_8(\operatorname{RMSNorm}(x'_{\rm MoE})).
+\end{aligned}\]
+
+<p>That hides a nasty silent bug if you code this up carelessly: even inside the exact same layer L8, attention and MoE don’t see the same block 2. If you accidentally pass the pre-attention block sum into MoE, every tensor shape matches and nothing crashes—you just silently get the wrong answer.</p>
+
+<h3 id="forward">From embeddings to logits</h3>
+
+<p>Writing the full forward pass out as pseudocode makes all the data dependencies crystal clear. Positional encodings, expert routing, and KV-cache bookkeeping are tucked inside the helper functions, and calling <code class="language-plaintext highlighter-rouge">read</code> per branch is just for clarity—it doesn’t imply every branch owns an entirely separate set of depth-wise parameters.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">read</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">previous</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">depth_read</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">sources</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">None</span><span class="p">:</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="n">cross_read</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">previous</span><span class="p">)</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">keep_gain</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">rmsnorm</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+
+<span class="k">def</span> <span class="nf">run_block</span><span class="p">(</span><span class="n">layers</span><span class="p">,</span> <span class="n">completed</span><span class="p">,</span> <span class="n">previous</span><span class="p">):</span>
+    <span class="n">acc</span> <span class="o">=</span> <span class="bp">None</span>  <span class="c1"># no partial sum to read on entry
+</span>    <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="n">layers</span><span class="p">:</span>
+        <span class="n">sources</span> <span class="o">=</span> <span class="n">completed</span> <span class="k">if</span> <span class="n">acc</span> <span class="ow">is</span> <span class="bp">None</span> <span class="k">else</span> <span class="p">[</span><span class="o">*</span><span class="n">completed</span><span class="p">,</span> <span class="n">acc</span><span class="p">]</span>
+        <span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">previous</span><span class="p">)</span>
+                   <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="p">(</span><span class="s">"Q"</span><span class="p">,</span> <span class="s">"K"</span><span class="p">,</span> <span class="s">"V"</span><span class="p">))</span>
+        <span class="n">a</span> <span class="o">=</span> <span class="n">attention_with_projections</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+        <span class="n">acc</span> <span class="o">=</span> <span class="n">a</span> <span class="k">if</span> <span class="n">acc</span> <span class="ow">is</span> <span class="bp">None</span> <span class="k">else</span> <span class="n">acc</span> <span class="o">+</span> <span class="n">a</span>
+
+        <span class="c1"># The current attention output is already in acc.
+</span>        <span class="n">h</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="s">"MoE"</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">completed</span><span class="p">,</span> <span class="n">acc</span><span class="p">],</span> <span class="n">previous</span><span class="p">)</span>
+        <span class="n">acc</span> <span class="o">=</span> <span class="n">acc</span> <span class="o">+</span> <span class="n">run_moe</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">acc</span>
+
+
+<span class="n">v0</span> <span class="o">=</span> <span class="n">rmsnorm</span><span class="p">(</span><span class="n">embedding</span><span class="p">(</span><span class="n">tokens</span><span class="p">))</span>
+<span class="n">v1</span> <span class="o">=</span> <span class="n">run_block</span><span class="p">(</span><span class="n">layers_1_to_6</span><span class="p">,</span> <span class="p">[</span><span class="n">v0</span><span class="p">],</span> <span class="bp">None</span><span class="p">)</span>
+<span class="n">previous</span> <span class="o">=</span> <span class="bp">None</span>
+<span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+    <span class="n">v2</span> <span class="o">=</span> <span class="n">run_block</span><span class="p">(</span><span class="n">layers_7_to_12</span><span class="p">,</span> <span class="p">[</span><span class="n">v0</span><span class="p">,</span> <span class="n">v1</span><span class="p">],</span> <span class="n">previous</span><span class="p">)</span>
+    <span class="n">v3</span> <span class="o">=</span> <span class="n">run_block</span><span class="p">(</span><span class="n">layers_13_to_18</span><span class="p">,</span> <span class="p">[</span><span class="n">v0</span><span class="p">,</span> <span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">],</span> <span class="n">previous</span><span class="p">)</span>
+    <span class="n">previous</span> <span class="o">=</span> <span class="p">(</span><span class="n">v2</span><span class="p">,</span> <span class="n">v3</span><span class="p">)</span>
+
+<span class="n">v4</span> <span class="o">=</span> <span class="n">run_block</span><span class="p">(</span><span class="n">layers_19_to_24</span><span class="p">,</span> <span class="p">[</span><span class="n">v0</span><span class="p">,</span> <span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">,</span> <span class="n">v3</span><span class="p">],</span> <span class="bp">None</span><span class="p">)</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">final_depth_read</span><span class="p">([</span><span class="n">v0</span><span class="p">,</span> <span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">,</span> <span class="n">v3</span><span class="p">,</span> <span class="n">v4</span><span class="p">])</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">unembed</span><span class="p">(</span><span class="n">rmsnorm</span><span class="p">(</span><span class="n">h</span><span class="p">))</span>
+</code></pre></div></div>
+
+<p>A few boundary checks worth double-checking when reading this: L7 attention sees only <code class="language-plaintext highlighter-rouge">v0</code> and <code class="language-plaintext highlighter-rouge">v1</code>, whereas L7 MoE already sees the first local contribution sitting in <code class="language-plaintext highlighter-rouge">acc</code>. L13 similarly enters with pass-current <code class="language-plaintext highlighter-rouge">v2</code> available and no local <code class="language-plaintext highlighter-rouge">v3</code> yet. Both slots of <code class="language-plaintext highlighter-rouge">previous</code> get replaced together only after L18 finishes—updating <code class="language-plaintext highlighter-rouge">v2</code> early would quietly corrupt what the second half of the same pass reads. Finally, the coda runs once, and the output head does one last depth-wise read over blocks 0 through 4 before normalization and unembedding.</p>
+
+<h3 id="attribution">Where does the 52% come from?</h3>
+
+<p>Jump back to <a href="#mini-20">frame 20</a> (the Q branch of L8 on pass two): the blue cell for <strong>current-pass L7 reads 52%</strong>, while previous B3 accounts for 34% overall with L18 alone supplying 22%. Where do those percentages actually come from?</p>
+
+<p>First, <strong>52% is not the raw softmax weight</strong> from depth-wise attention. It’s L7’s <strong>projected share</strong> of the final pre-projection input vector x′ after RMS scaling, attention weights, and the <code class="language-plaintext highlighter-rouge">keep</code>/<code class="language-plaintext highlighter-rouge">gain</code> gate have all been applied. Computing it takes three steps:</p>
+
+<ol>
+  <li><strong>Compute the layer’s gated contribution c</strong>: For current-pass L7 on frame 20, follow the current-pass branch (top row of the formula below)—scale L7’s written vector o by its block’s reciprocal RMS ρ, the depth-wise weight α, and elementwise <code class="language-plaintext highlighter-rouge">keep</code> (κ). Summing L7’s attention write and MoE write gives L7’s total vector contribution to x′.</li>
+  <li><strong>Project it onto the final input x′</strong>: Take the dot product of c with x′ and divide by x′’s squared norm to get the scalar share s. Intuitively, s measures what fraction of the final vector x′ is carried by that write.</li>
+  <li><strong>Average over tokens</strong>: Goodfire computes s on each of 13,233 tokens across 400 FineWeb documents, averages the results, and rounds—yielding the <strong>52%</strong> shown on L7’s cell.</li>
+</ol>
+
+<p>The exact same recipe also answers a counterintuitive puzzle on the cross-loop side: the model only sees <strong>B3 as a single packed sum</strong> of L13 through L18 and assigns just <em>one</em> shared weight to the whole block, so how did Goodfire peel L18’s 22% out of B3’s 34%?</p>
+
+<p>By <strong>the distributive law</strong>. Because B3 is literally the sum of those six layers’ writes, multiplying the whole block by its cross-loop factor (reader weight β × RMS scale ρ × <code class="language-plaintext highlighter-rouge">gain</code> γ) is identical to multiplying each individual write from L13–L18 by that same factor and summing them up. As long as each layer’s write is logged during the forward pass, freezing the observed weights and gates lets you split B3’s 34% cleanly back across L13–L18. And L18 can claim 22% out of that 34% even with the same block coefficient because each layer’s write has a different <strong>magnitude and direction</strong>—L18’s output either has a larger norm or aligns much more closely with x′.</p>
+
+<p>Putting both branches into one formula (with o for a single write, j for its block, and ρ for that block’s reciprocal RMS):</p>
+
+\[c_w=\begin{cases}
+\kappa\odot(\alpha_j\rho_j o_w)&amp;\text{current pass},\\
+\gamma\odot(\beta_j\rho_j o_w)&amp;\text{previous pass},
+\end{cases}
+\qquad s_w=\frac{c_w^\top x'}{\|x'\|^2}.\]
+
+<p>Counting the embedding as one of the sources, all the c vectors add up to x′ identically, so all shares s sum to 100% (a write pointing opposite to x′ can even carry a negative share). The whole-number percentages in the diagram can be off by a point or two due to rounding.</p>
+
+<p>Plugging our <a href="#worked">2D toy example</a> back into this formula makes everything click:</p>
+
+<ul>
+  <li><strong>Gated current-pass vector</strong>: <code class="language-plaintext highlighter-rouge">[0.4, 0.6]</code> multiplied by <code class="language-plaintext highlighter-rouge">keep = [1, 0.8]</code> gives <code class="language-plaintext highlighter-rouge">[0.4, 0.48]</code>.</li>
+  <li><strong>Gated previous-pass vector</strong>: <code class="language-plaintext highlighter-rouge">[−0.5, 0.5]</code> multiplied by <code class="language-plaintext highlighter-rouge">gain = [0.4, 0.2]</code> gives <code class="language-plaintext highlighter-rouge">[−0.2, 0.1]</code>.</li>
+  <li><strong>Final input x′</strong>: <code class="language-plaintext highlighter-rouge">[0.4, 0.48] + [−0.2, 0.1] = [0.2, 0.58]</code>.</li>
+</ul>
+
+<p>Now project both gated vectors onto the final direction <code class="language-plaintext highlighter-rouge">x′ = [0.2, 0.58]</code> (both share the denominator <code class="language-plaintext highlighter-rouge">0.2² + 0.58² = 0.3764</code>):</p>
+
+\[\begin{aligned}
+s_{\text{prev}} &amp;= \frac{(-0.2)(0.2)+(0.1)(0.58)}{0.2^2+0.58^2}
+=\frac{-0.04+0.058}{0.3764}
+=\frac{0.018}{0.3764}\approx 4.8\%,\\
+s_{\text{curr}} &amp;= \frac{(0.4)(0.2)+(0.48)(0.58)}{0.2^2+0.58^2}
+=\frac{0.08+0.2784}{0.3764}
+=\frac{0.3584}{0.3764}\approx 95.2\%.
+\end{aligned}\]
+
+<p>Notice how clean that is: the two shares sum to <strong>100%</strong> (<code class="language-plaintext highlighter-rouge">4.8% + 95.2%</code>), and it’s obvious why the previous message ends up at just <strong>4.8%</strong>: first, the gate <code class="language-plaintext highlighter-rouge">gain = [0.4, 0.2]</code> shrank it down; second, on coordinate 1 it points <em>against</em> <code class="language-plaintext highlighter-rouge">x′</code> (<code class="language-plaintext highlighter-rouge">−0.2</code> vs <code class="language-plaintext highlighter-rouge">+0.2</code>, contributing <code class="language-plaintext highlighter-rouge">−0.04</code>), nearly canceling its <code class="language-plaintext highlighter-rouge">+0.058</code> push on coordinate 2 and leaving a net dot product of just <code class="language-plaintext highlighter-rouge">0.018</code>.</p>
+
+<p>That cleanly separates the two numbers people often mix up: the earlier <strong>75%</strong> is just B3’s weight <em>within</em> the previous-pass message (B3 vs B2), whereas <strong>4.8%</strong> is what the <strong>entire previous-pass message</strong> (B2 and B3 combined) contributes to the final input <code class="language-plaintext highlighter-rouge">x′</code> after gating—completely different denominators.</p>
+
+<p>Finally, keep in mind that this is post-hoc linear accounting: it freezes the observed weights and gates from one forward pass and splits the sum. It does <em>not</em> tell you what happens if you actually delete L18—ablating L18 changes B3’s RMS, the softmax weights, and the gate values, so you have to run a fresh forward pass to measure the true causal effect.</p>
+
+<h3 id="goodfire">What Goodfire found in the weights</h3>
+
+<p><a href="https://www.goodfire.com/research/interpreting-inkling-2-mini/">Goodfire</a> tallied 56 depth-wise readers across the model (31 for attention, 24 for MoE, and 1 for the final output) plus 48 cross-loop readers (four each—Q, K, V, MoE—across the 12 looped layers). Because the weights are reused across passes, unrolling to 48 steps doesn’t triple those counts.</p>
+
+<p>Within a pass, readers generally prefer nearby layers. At the start of each core block on passes two and three, though, cross-loop reads lean heavily toward the previous pass’s block 3. Since there are only two cross-loop candidates (B2 and B3), taking the log-odds cancels out the softmax denominator cleanly:</p>
+
+\[\log\frac{\beta_{3,s}}{\beta_{2,s}}
+=\frac{u_s^\top(\hat v_3-\hat v_2)}{\sqrt d}.\]
+
+<p>Breaking that dot product down coordinate by coordinate immediately reveals which dimensions pull attention toward block 3. Across those 13,233 FineWeb tokens, Goodfire saw <strong>coordinate 2027</strong> spike sharply at L18 during the first two passes. By L13 on pass two, that single coordinate accounted for roughly 17%, 11%, 19%, and 6% of the score gap for Q, K, V, and MoE respectively (bear in mind that’s its share of the reader logit gap, not a direct share of final model accuracy).</p>
+
+<p>They also tested whether you can peek at the model’s intermediate answers pass by pass, comparing three lenses:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Lens</th>
+      <th>How it turns an intermediate state into a token distribution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Logit Lens</td>
+      <td>Apply the final unembedding projection directly</td>
+    </tr>
+    <tr>
+      <td>Tuned Lens</td>
+      <td>Learn an affine map to align intermediate states with the final output distribution</td>
+    </tr>
+    <tr>
+      <td>Coda Lens</td>
+      <td>Pass the state through the model’s own six-layer coda before the output head</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Checking top-50 inclusion and probability mass on the final token, direct projection (Logit Lens) only became reliable near the end of each pass, whereas Tuned and Coda lenses decoded useful signal much earlier. Of course, being able to read an answer early is still a long way from proving which specific algorithmic step the model executed on each pass.</p>
+
+<h2 id="training">Training and ablations</h2>
+
+<p>In the <a href="https://thinkingmachines.ai/news/inkling-2-mini/">release report</a>, the cleanest loop ablation compares looping the middle 12 layers (L7–18) versus looping the last 12 layers (L13–24) three times each at matched training compute. The middle loop came out ahead on 27 of 28 evaluations.</p>
+
+<p>At step 2,000, TML estimated that a standard non-looped baseline would need <strong>1.51–1.91×</strong> the training compute to match the middle loop’s loss, versus <strong>1.24–1.36×</strong> for looping the final layers (ranges span three evals). Keep in mind those multipliers measure <em>training</em> compute efficiency; inference speed is a separate question.</p>
+
+<p>In another pre-pruning comparison, the non-looping baseline actually spent 7.5% less training compute, yet extrapolating its scaling law predicted it would need over 1.5× the looped model’s training compute to match the held-out validation loss. One figure is actual spend and the other is extrapolated spend at equal loss, so don’t mix the two.</p>
+
+<p>When tracing the full training pipeline, it’s easy to blur together the <strong>two different distillations</strong>—one used to heal expert pruning, and another used during post-training alignment:</p>
+
+<ul>
+  <li><strong>Expert pruning</strong>: Training starts with 384 experts per layer (top-8 routing). During midtraining, each layer keeps only its 128 most frequently used experts while continuing to route to 8.</li>
+  <li><strong>Healing</strong>: After pruning, the model trains on 1T tokens distilled from a larger Inkling teacher. TML reports full recovery to pre-pruning quality (the exact distillation loss isn’t spelled out).</li>
+  <li><strong>Post-training</strong>: SFT followed by 2,000 RL steps totaling 2.2T tokens, including on-policy distillation for alignment—a separate purpose from the post-pruning healing stage.</li>
+  <li><strong>Low-precision forward pass</strong>: From pretraining all the way through RL, expert forward passes ran in NVFP4 for the first 20 layers and MXFP8 for the last 4 (this specifies the expert forward path, not that backward passes or gradient accumulation ran in FP4).</li>
+</ul>
+
+<p>Using TML’s sparsity definition, pruning drops sparsity from 384/8 = 48 down to 128/8 = 16. Because every token still activates 8 experts, the main immediate win is weight memory, not a 3× drop in per-token MoE FLOPs. What I’d watch more closely is the long tail: frequency-based pruning can easily drop experts that handled rare domains, and aggregate recovery doesn’t guarantee every niche capability came back intact.</p>
+
+<p>For more on the numerics, see TML’s <a href="https://thinkingmachines.ai/blog/end-to-end-4-bit-training/">4-bit training write-up</a> and the <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">released checkpoint</a>. Several Mini-specific details remain undisclosed: total pretraining tokens, the exact step where looping was turned on, per-task RL weights, and the direction of the distillation KL.</p>
+
+<h3 id="bench">Production benchmark results</h3>
+
+<p>A few representative rows from the <a href="https://thinkingmachines.ai/news/inkling-2-mini/">release post</a>. The first two coding benchmarks use <code class="language-plaintext highlighter-rouge">mini-swe-agent v2.4.6</code>, and for BrowseComp and DeepSearchQA the table notes that Mini ran with context compaction at eval time (which doesn’t tell us whether compaction was part of training).</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Benchmark</th>
+      <th style="text-align: right">Inkling 2 Mini</th>
+      <th style="text-align: right">Qwen3.8-27B</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>DeepSWE v1.1</td>
+      <td style="text-align: right">48.2%</td>
+      <td style="text-align: right">42.2%</td>
+    </tr>
+    <tr>
+      <td>SWE-bench Pro v2 Hard</td>
+      <td style="text-align: right">77.9%</td>
+      <td style="text-align: right">73.8%</td>
+    </tr>
+    <tr>
+      <td>BrowseComp</td>
+      <td style="text-align: right">79.0%</td>
+      <td style="text-align: right">61.6%</td>
+    </tr>
+    <tr>
+      <td>DeepSearchQA</td>
+      <td style="text-align: right">85.3%</td>
+      <td style="text-align: right">79.7%</td>
+    </tr>
+    <tr>
+      <td>MRCR v2 · 8 needles · 256K–512K</td>
+      <td style="text-align: right">46.4%</td>
+      <td style="text-align: right">38.0%</td>
+    </tr>
+    <tr>
+      <td>MMMU Pro</td>
+      <td style="text-align: right">74.9%</td>
+      <td style="text-align: right">76.3%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Because training data, tools, and harnesses differ across columns, subtracting two numbers here won’t isolate the benefit of looping. To hold the weights fixed and vary only pass count, we need the next checkpoint.</p>
+
+<h2 id="passes">Same weights, different pass counts</h2>
+
+<p>Production Mini is locked to three passes. To sweep pass counts, TML released a separate research checkpoint, <a href="https://thinkingmachines.ai/model-card/tml-d24-varloop-research/">TML-d24-varloop-research</a>. It shares pretraining and stage-one midtraining with Mini, then mixes 1 to 5 passes in a <code class="language-plaintext highlighter-rouge">1:2:6:2:1</code> ratio for the rest of midtraining, before running post-training (including RL) exclusively at 3 passes. Keep that bias in mind when reading every plot below: <strong>three passes already made up half of late midtraining, and 100% of RL.</strong></p>
+
+<p>Start with the <strong>no-CoT</strong> setting (no scratchpad allowed). On Think Fast—which scores task difficulty by how many seconds a human takes to solve it—the difficulty at which the model hits 50% accuracy jumped from 16 seconds at 1 pass to 37 seconds at 3 passes, before leveling off at higher pass counts.</p>
+
+<figure class="research-figure">
+  <a href="/assets/images/loop/n-hop.png"><img loading="lazy" src="/assets/images/loop/n-hop.png" width="1320" height="944" alt="N-Hop Lookup accuracy by path length and number of passes." /></a>
+  <figcaption>N-Hop Lookup accuracy by path length and number of passes. Source: <a href="https://thinkingmachines.ai/news/inkling-2-mini/">Thinking Machines Lab, Introducing Inkling 2 Mini</a></figcaption>
+</figure>
+
+<p>My favorite benchmark in the report is N-Hop Lookup: hand the model a set of mapping tables, start at A, and feed each lookup result in as the next key:</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>A → F → C → H → D → B
+</code></pre></div></div>
+
+<p>Look at 4 hops on the x-axis and the separation is unmistakable: 1 pass drops close to chance, 3 passes clear 60%, and 5 passes approach 90%. Look further right to 6 hops and 10 passes still pulls ahead of 5—even though this checkpoint never trained past 5 passes. Seeing test-time depth generalize like that on clean sequential hops is genuinely encouraging.</p>
+
+<figure class="research-figure">
+  <a href="/assets/images/loop/token-efficiency.png"><img loading="lazy" src="/assets/images/loop/token-efficiency.png" width="1984" height="834" alt="GPQA Diamond and DeepSWE accuracy against mean reasoning tokens on a log scale." /></a>
+  <figcaption>GPQA Diamond and DeepSWE accuracy against mean reasoning tokens on a log scale. Source: <a href="https://thinkingmachines.ai/news/inkling-2-mini/">Thinking Machines Lab, Introducing Inkling 2 Mini</a></figcaption>
+</figure>
+
+<p>Once CoT is allowed, you have to read both axes together. The x-axis is average reasoning tokens (log scale), the y-axis is accuracy, blue curves sweep pass counts on the research checkpoint, and red diamonds mark production Mini. Compare across the blue curves: shifting upward means <strong>more correct answers for roughly the same token budget</strong>.</p>
+
+<p>Notice the subtle distinction: if you force every trace to spend exactly 2,000 tokens and accuracy climbs from 60% to 70%, you’re getting more value per token without writing a single token less—how long the model <em>chooses</em> to write when unconstrained is a separate measurement. Across tasks, TML saw clear gains on multi-hop and long-context benchmarks like GraphWalks BFS and MRCR v2, and almost no movement on closed-book fact recall like SimpleQA Verified.</p>
+
+<h2 id="cot">Why would loops shorten CoT?</h2>
+
+<p>Go back to the lookup table: A maps to F, F maps to C, and C maps to H. Starting at A, what do you land on after three hops?</p>
+
+<p>With explicit chain of thought, the model writes F and C onto the page and uses each token as the next key. If instead we loop the middle layers of a Transformer three times—one lookup per pass—can it skip writing those two intermediate tokens and output H straight away?</p>
+
+<figure class="research-figure">
+  <a href="/assets/images/loop/lookup.svg"><img loading="lazy" src="/assets/images/loop/lookup.svg" width="680" height="270" alt="Two ways to do three lookups. The upper path writes F and C into the sequence. The lower path illustrates a possible algorithm that keeps them in hidden states and emits only H." /></a>
+  <figcaption>Two ways to do three lookups. The upper path writes F and C into the sequence. The lower path illustrates a possible algorithm that keeps them in hidden states and emits only H.</figcaption>
+</figure>
+
+<table>
+  <thead>
+    <tr>
+      <th>Metric</th>
+      <th style="text-align: right">1 pass</th>
+      <th style="text-align: right">3 passes</th>
+      <th style="text-align: right">5 passes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Mean reasoning tokens</td>
+      <td style="text-align: right">3,703</td>
+      <td style="text-align: right">1,731</td>
+      <td style="text-align: right">1,661</td>
+    </tr>
+    <tr>
+      <td>Words per sentence</td>
+      <td style="text-align: right">8.9</td>
+      <td style="text-align: right">8.7</td>
+      <td style="text-align: right">8.7</td>
+    </tr>
+    <tr>
+      <td>English dictionary coverage</td>
+      <td style="text-align: right">94.6%</td>
+      <td style="text-align: right">94.5%</td>
+      <td style="text-align: right">94.4%</td>
+    </tr>
+    <tr>
+      <td>Uncertainty markers</td>
+      <td style="text-align: right">9.7</td>
+      <td style="text-align: right">3.9</td>
+      <td style="text-align: right">3.6</td>
+    </tr>
+    <tr>
+      <td>Markers per 1,000 tokens</td>
+      <td style="text-align: right">2.62</td>
+      <td style="text-align: right">2.25</td>
+      <td style="text-align: right">2.17</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>This table comes from <a href="https://thinkingmachines.ai/news/inkling-2-mini/">TML’s CoT analysis</a> on the subset of GPQA Diamond questions solved correctly across <em>all</em> settings from 1 to 5 passes (I computed the last row by dividing the reported means).</p>
+
+<p>Dropping from 3,703 tokens to 1,661 is more than cutting the trace in half. What bugs me is a basic question: <strong>why would adding extra passes teach the model that it’s allowed to stop writing intermediate steps?</strong></p>
+
+<p>In terms of expressivity, it’s totally possible—<a href="https://arxiv.org/abs/2502.17416">Reasoning with Latent Thoughts</a> constructs a T-loop Transformer that simulates T steps of CoT. In our lookup example, the hidden state can track the current node, advance one hop per pass, and emit the final answer directly. <strong>The catch is the training objective</strong>: under standard next-token prediction on full CoT traces, skipping a step actively gets penalized.</p>
+
+<p>Suppose the reference solution writes <code class="language-plaintext highlighter-rouge">F, C, H, D, B</code>. Right after F, the target token is C. Even if a three-pass model has already computed H internally, lowering its probability on C from 0.9 to 0.1 adds an extra ln 9 of cross-entropy loss at that position. Being able to think ahead and being allowed to skip ahead are two very different things.</p>
+
+<h3 id="writing-out-the-training-objective">Writing out the training objective</h3>
+
+<p>Let’s make that concrete. Compress the setup into a prefix c, K loop passes, and a recurrent update F that bundles the looped layers and cross-loop messages:</p>
+
+\[h^{(0)}=E(c),\quad h^{(k+1)}=F_\theta(h^{(k)},c),\quad
+p_K=\mathrm{softmax}(W_o h^{(K)}).\]
+
+<p>If we sample pass count K from a distribution π and train with plain next-token prediction on problem x and full worked solution y:</p>
+
+\[\mathcal L=-\mathbb E_{(x,y)}\mathbb E_{K\sim\pi}
+\sum_t\log p_K(y_t\mid x,y_{&lt;t}).\]
+
+<p>As long as K is sampled independently of the example, the true next-token distribution q after prefix c is identical no matter how many passes you drew. Expanding the cross-entropy gives:</p>
+
+\[\mathcal L_c=H(q)+\sum_k\pi_k\,D_{\mathrm{KL}}(q\Vert p_k).\]
+
+<p>With enough capacity, the global minimum simply fits the exact same q at every depth k. Of course, shared parameters and finite capacity mean different depths will approximate q differently in practice—the point is simply that <strong>randomizing pass count during pretraining never adds a signal saying “run another pass and skip a step.”</strong></p>
+
+<p>And yes, gradients definitely flow through intermediate passes. Even with a prediction head only after the last pass, the shared weights accumulate contributions from every iteration:</p>
+
+\[\nabla_\theta\ell=\sum_{k=0}^{K-1}
+\left(\frac{\partial F_\theta(h^{(k)},c)}{\partial\theta}\right)^\top
+\nabla_{h^{(k+1)}}\ell.\]
+
+<p>Each partial derivative holds its pass input fixed while the downstream state gradient propagates everything from later passes. That teaches the loop to make the final next-token prediction sharper—but on our lookup problem, standard NTP never specifies which pass should compute C or tells the model to hide C in its hidden state.</p>
+
+<h3 id="reward">Did RL penalize length?</h3>
+
+<p>What about RL? If you only score the final answer (0 or 1), a 500-token correct trace and a 2,000-token correct trace earn the same task reward. In practice, max-length cutoffs, sampling dynamics, and the simple fact that longer traces leave more room to make a mistake can all nudge lengths down indirectly. Since TML hasn’t published the full RL reward breakdown, we can’t rule out an explicit length preference either.</p>
+
+<p>If you <em>want</em> a model to scale its trace length with an effort dial e, an illustrative reward looks like:</p>
+
+\[R(y,e)=R_{\rm task}(y)-\lambda(e)\,L_{\rm CoT}(y).\]
+
+<p>At equal task score, cutting 100 tokens keeps an extra 100λ of reward. Now the two pieces fit together cleanly: <strong>looping gives the model the capacity to do more work per token, and the length penalty gives it a reason to write less.</strong> Whether Mini or the varloop checkpoint actually included such a term—and how strong λ was—remains undisclosed.</p>
+
+<h3 id="what-actually-disappeared">What actually disappeared?</h3>
+
+<p>Look closely at the GPQA Diamond table again, because one split jumps off the page: out of the 2,042 tokens saved between 1 and 5 passes, <strong>1,972 tokens—a full 96.6%—were already gone by 3 passes</strong>, which happens to be the exact depth used in RL. Going from 3 to 5 passes saves only 70 more tokens (about 4%), and without per-problem distributions we can’t even see how noisy those 70 tokens are.</p>
+
+<p>TML’s explanation is that deeper passes take fewer detours. In one calendar problem from the report, the model needs the remainder of 80 divided by 7: at 1 pass it gets the remainder wrong, catches itself, and spends tokens double-checking its way back to 3; if a deeper pass gets 3 right on the first try, that whole self-correction block simply never happens. That’s a completely plausible mechanism—<strong>sharper next-token predictions keep generation out of error states that require repair</strong>, shortening average traces without ever needing an explicit brevity reward.</p>
+
+<p>Still, checking the numbers in the table is revealing: raw counts of hesitation words like “wait,” “actually,” and “hmm” fell by ~63%, yet because the traces themselves shrank by more than half, <strong>marker density per 1,000 tokens only fell by ~17%</strong>. Counting filler words alone also can’t tell us how many lines a single arithmetic slip actually cost.</p>
+
+<p>This also matters for CoT monitorability. Unchanged sentence length and dictionary coverage tell us the remaining text still reads like normal English, not whether crucial reasoning steps vanished into hidden states.</p>
+
+<p>There’s also survivorship bias in that table. The full calendar problem asks: if March 1 of a non-leap year is a Tuesday, what day is May 20? (31 + 30 + 19 = 80 days later, remainder 3, so Friday.) That trace took 582 tokens at 1 pass and 240 at 5 passes. Requiring success across <em>all five</em> depths necessarily filters out every problem rescued—or broken—by extra passes.</p>
+
+<p>TML also checked monitor stealth rates on LinuxArena and didn’t see stealth rise monotonically with pass count under their setup, though since RL only ran at 3 passes, it’s still an open question what happens under other RL depths or rewards.</p>
+
+<h3 id="approaches-that-add-explicit-supervision">Approaches that add explicit supervision</h3>
+
+<p>If you don’t want to rely on implicit emergence from NTP or RL, several recent papers supervise latent steps directly:</p>
+
+<ul>
+  <li><a href="https://arxiv.org/abs/2606.31779">LOTUS</a> reserves a block of latent positions, updates them iteratively, and applies cross-entropy loss against tokens from a reference CoT. Note that supervision aligns with <em>positions</em>, not a clean “pass k executes step k” rule.</li>
+  <li><a href="https://arxiv.org/abs/2610.11472">LLoCoT</a> extracts continuous targets from explicit CoT to supervise the evolving latent states jointly with final-answer prediction.</li>
+  <li><a href="https://arxiv.org/abs/2612.01625">Step Dropout</a> takes the simplest route: mix complete CoT traces with versions where random steps are deleted. In our lookup example, F is sometimes followed straight by H, directly teaching the model how to bridge missing steps—an idea completely orthogonal to looped architectures.</li>
+</ul>
+
+<h2 id="reading">Experiments I’d run and further reading</h2>
+
+<h3 id="ablation">Separating loop depth from a length penalty</h3>
+
+<p>If I could run one ablation right now, it would be this 2×2 matrix—with the key rule that <strong>1-pass and 3-pass models each get their own matched RL</strong>, rather than training only at 3 passes and swapping depth at test time:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Training and inference passes</th>
+      <th>No length penalty</th>
+      <th>With length penalty</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>A</td>
+      <td>B</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>C</td>
+      <td>D</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><strong>A vs C</strong>: With zero length cost, does running 3 passes shorten CoT at matched accuracy?</li>
+  <li><strong>B vs D</strong>: Once tokens explicitly cost reward, how much does extra internal recurrence help?</li>
+  <li><strong>(A vs B) vs (C vs D)</strong>: Comparing each depth’s sensitivity to the length penalty isolates whether looping actually amplifies token savings.</li>
+</ul>
+
+<p>To keep it clean, hold pretraining/midtraining data, sampling, and RL tasks fixed, run both matched-FLOPs and matched-token comparisons in training, and evaluate at both matched accuracy and matched inference compute. Report the full dataset alongside the four outcome buckets (both right, only 1-pass right, only 3-pass right, both wrong), tracking backtracking counts, per-token and total FLOPs, peak KV memory, and latency.</p>
+
+<p>On a smaller scale, here are three lightweight experiments I’d love to try on the lookup-table task (none run yet):</p>
+
+<ol>
+  <li><strong>Dissect the scratchpad</strong>: Randomize node names and table order, hold one checkpoint fixed, and sweep 1, 2, 3, and 5 passes. Separately count valid hops, backtracks/rechecks, and genuinely skipped nodes; report full-set accuracy plus paired per-problem length differences with confidence intervals on the common-success subset.</li>
+  <li><strong>Swap the training signal and test an untied baseline</strong>: On the same backbone, compare full CoT, random step dropout, answer-only supervision, and auxiliary intermediate-pass heads, with and without RL length penalties. Match training compute and include an <strong>untied</strong> model of the same unrolled depth to check whether sheer depth—not weight sharing—already explains the shorter traces.</li>
+  <li><strong>Intervene on cross-loop messages (patching)</strong>: Construct two disjoint lookup chains and swap the cross-loop message at the answer position on an intermediate pass to see whether the model switches to the other chain. Then repeat on chains that diverge and later merge—if the state only stores the current node, swapping <em>after</em> the merge should barely matter (plus swap irrelevant positions as a control).</li>
+</ol>
+
+<p>Finally, one quick compute reality check. From the research model card, effective active parameters per token at 1, 3, and 5 passes are roughly 3.4B, 5.4B, and 7.4B. Multiply by the mean GPQA reasoning lengths above and normalize to 1 pass:</p>
+
+\[\frac{1731\times5.4}{3703\times3.4}\approx0.74,\qquad
+\frac{1661\times7.4}{3703\times3.4}\approx0.98.\]
+
+<p>By this rough active-parameter proxy, <strong>5 passes gives back almost all its token savings in extra per-token compute</strong>, while 3 passes comes out cheapest (~26% less total weight activation). Real serving speed still depends on prefill, attention cost, memory bandwidth, and parallelism, so you’d still want real numbers on TTFT, decode throughput, and end-to-end latency.</p>
+
+<h3 id="open-questions">Open questions</h3>
+
+<ul>
+  <li>Does the optimal pass count shift with model scale or task type? Could learned halting (like MoR) save extra passes only for hard tokens?</li>
+  <li>Bucket reader weights, <code class="language-plaintext highlighter-rouge">keep</code>, and <code class="language-plaintext highlighter-rouge">gain</code> by context length and reasoning effort, and ablate just the previous block-2 message to see which layers can run on block 3 alone.</li>
+  <li>Track long-tail benchmarks before pruning, right after pruning, and after the 1T-token healing run, while measuring peak activations and KV residency separately during decode.</li>
+  <li>Watch for future Mini disclosures on SFT/RL mixtures, StableReinforce, OPSD, and context-compaction training.</li>
+</ul>
+
+<p>Back to the title: can looped Transformers really replace CoT? Extra passes clearly let a model follow longer lookup chains without writing a scratchpad, and boost accuracy under fixed token budgets on some tasks. As for those 2,042 saved tokens on GPQA, though, I still can’t tell from public data how much came from fewer wrong turns versus necessary steps genuinely moving into hidden states.</p>
+
+<h3 id="further-reading">Further reading</h3>
+
+<ul>
+  <li><a href="https://arxiv.org/abs/1807.03819">Universal Transformers</a>: early depth-wise weight sharing and Adaptive Computation Time (ACT).</li>
+  <li><a href="https://arxiv.org/abs/2502.05171">Scaling up Test-Time Compute with Latent Reasoning</a>: fixed weights with variable recurrent depth at inference.</li>
+  <li><a href="https://arxiv.org/abs/2610.25998">Internalizing Chain-of-thought into Looped Transformers</a>: finite-precision trade-offs among loop count, context length, and output tokens.</li>
+  <li>Model cards for <a href="https://thinkingmachines.ai/model-card/inkling-2-mini/">Inkling 2 Mini</a> and <a href="https://thinkingmachines.ai/model-card/tml-d24-varloop-research/">the variable-loop research checkpoint</a> (worth keeping straight when checking configs).</li>
+</ul>
+
+<h2 id="routing">Appendix · How MoR chooses a depth</h2>
+
+<p>Inkling 2 Mini runs a fixed 3 passes for every token. <a href="https://arxiv.org/abs/2507.10524">Mixture-of-Recursions (MoR)</a> goes a step further and lets each token take a different number of passes, using one of two routing schemes:</p>
+
+<figure class="research-figure">
+  <a href="/assets/images/loop/routing.svg"><img loading="lazy" src="/assets/images/loop/routing.svg" width="680" height="276" alt="Each column follows one token. Subscripts give the pass number. A dash means the token has already exited." /></a>
+  <figcaption>Each column follows one token. Subscripts give the pass number. A dash means the token has already exited.</figcaption>
+</figure>
+
+<p><span id="hierarchical-filtering"></span></p>
+
+<ul>
+  <li><strong>Expert-choice (hierarchical filtering)</strong>: Everyone runs pass 1. For pass 2, the router keeps b, c, e, and f; for pass 3, only those four compete and c and f stay in. Once token a exits after pass 1, it keeps its pass-1 state and can’t re-enter later.</li>
+  <li><strong>Token-choice (decided up front)</strong>: Each token picks its total depth on entry—here <code class="language-plaintext highlighter-rouge">[1, 2, 3, 1, 2, 3]</code>. Both schemes can produce the exact same execution pattern, but only expert-choice gets to re-evaluate updated intermediate states before deciding whether to keep looping.</li>
+</ul>
+
+<h3 id="sharing">Weight sharing and depth</h3>
+
+<p>Take three Transformer layers A, B, and C, each applied three times for nine total steps. Depending on the order you reuse them, there are four common layouts (with I and O denoting extra untied input/output layers run once each):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Scheme</th>
+      <th>Forward order</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Cycle</td>
+      <td>ABC ABC ABC</td>
+    </tr>
+    <tr>
+      <td>Sequence</td>
+      <td>AAA BBB CCC</td>
+    </tr>
+    <tr>
+      <td>Middle-Cycle</td>
+      <td>I · ABC ABC ABC · O</td>
+    </tr>
+    <tr>
+      <td>Middle-Sequence</td>
+      <td>I · AAA BBB CCC · O</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>When people say “loop,” they usually mean Cycle or Middle-Cycle. <a href="https://arxiv.org/html/2507.10524v3">MoR</a> compares all four and adopts <strong>Middle-Cycle</strong> for its main experiments. Inkling follows the same pattern, just keeping six untied layers at each end instead of one.</p>
+
+<h3 id="sharing-example">Which layer runs on the sixth step?</h3>
+
+<p>Let’s spell out the indexing on that toy setup. We store three sets of weights—A, B, and C—and apply each three times for nine steps total. Every time a letter repeats, it reuses the exact same weights on the output of the step right before it:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Step</th>
+      <th>1</th>
+      <th>2</th>
+      <th>3</th>
+      <th>4</th>
+      <th>5</th>
+      <th><strong>6</strong></th>
+      <th>7</th>
+      <th>8</th>
+      <th>9</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Index ℓ</td>
+      <td>0</td>
+      <td>1</td>
+      <td>2</td>
+      <td>3</td>
+      <td>4</td>
+      <td><strong>5</strong></td>
+      <td>6</td>
+      <td>7</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <td>Cycle</td>
+      <td>A</td>
+      <td>B</td>
+      <td>C</td>
+      <td>A</td>
+      <td>B</td>
+      <td><strong>C</strong></td>
+      <td>A</td>
+      <td>B</td>
+      <td>C</td>
+    </tr>
+    <tr>
+      <td>Sequence</td>
+      <td>A</td>
+      <td>A</td>
+      <td>A</td>
+      <td>B</td>
+      <td>B</td>
+      <td><strong>B</strong></td>
+      <td>C</td>
+      <td>C</td>
+      <td>C</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Look at column 6 to see the contrast: <strong>Cycle</strong> loops <code class="language-plaintext highlighter-rouge">A → B → C</code> over and over, so step 6 lands at the end of pass two on <strong>C</strong>. <strong>Sequence</strong> burns through all three copies of A and then all three copies of B, so step 6 is still on <strong>B</strong>, switching to C at step 7.</p>
+
+<p>Turning that into code is straightforward. Number A, B, C as <code class="language-plaintext highlighter-rouge">0, 1, 2</code>. With N distinct weight sets applied R times each, the unrolled core runs for L = N × R steps, and step 6 has zero-based index ℓ = 5:</p>
+
+<ul>
+  <li><strong>Cycle tracks where you are within a pass</strong>: it wraps back to the start every N steps, so use modulo—<code class="language-plaintext highlighter-rouge">5 % 3 = 2</code> gives C.</li>
+  <li><strong>Sequence counts how many weight groups you’ve finished</strong>: it switches every R steps, so use integer division—<code class="language-plaintext highlighter-rouge">5 // 3 = 1</code> means A is done and we’re on B.</li>
+</ul>
+
+<p>Because N and R happen to both be 3 here, it’s easy to mix up the divisors. Try an asymmetric case instead: if A, B, and C each run only <strong>twice</strong>, Cycle is <code class="language-plaintext highlighter-rouge">ABC ABC</code> (wrapping every <strong>3</strong> steps: <code class="language-plaintext highlighter-rouge">ℓ % 3</code>) while Sequence is <code class="language-plaintext highlighter-rouge">AA BB CC</code> (switching every <strong>2</strong> steps: <code class="language-plaintext highlighter-rouge">ℓ // 2</code>).</p>
+
+<p>For <strong>Middle-Cycle</strong>, just bookend the nine core steps with one untied layer on each side: <code class="language-plaintext highlighter-rouge">I → ABC ABC ABC → O</code>. I and O each have their own weights and run once, giving <strong>5 stored weight sets</strong> and <strong>11 layer applications</strong>. Start the core index at 0 on the first A right after I; Middle-Sequence works the exact same way with <code class="language-plaintext highlighter-rouge">AAA BBB CCC</code> in the middle.</p>
+</div>
+    <a class="back" href="/archive/">← All articles</a>
+  </div>
+  <a class="to-top" href="#top" aria-label="Back to top" hidden>↑</a>
+</article>
+<script defer src="/assets/inkling.js?v=1797177353"></script>
+</main>
+  <footer class="footer">
+    <span>© 2026 Nuo Xu</span>
+    <em>All Generation Tasks are Denoising Tasks.</em>
+    <a href="/feed.xml">RSS</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

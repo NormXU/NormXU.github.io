@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found · まいどぅー</title>
+  <meta name="author" content="Norm Inui">
+  <meta name="description" content="Page not found">
+  <link rel="canonical" href="https://normxu.github.io/404.html">
+  
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="alternate" href="/feed.xml" type="application/atom+xml" title="まいどぅー">
+  <script>
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme() {
+      let choice;
+      try { choice = localStorage.getItem('theme'); } catch {}
+      document.documentElement.dataset.theme = choice || (systemTheme.matches ? 'dark' : 'light');
+    }
+    applyTheme();
+    systemTheme.addEventListener('change', applyTheme);
+  </script>
+  
+  
+  <link rel="stylesheet" href="/assets/site.css?v=1797177353">
+  <script defer src="/assets/site.js?v=1797177353"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="/" lang="ja">
+      <img src="/assets/mark.svg" width="42" height="35" alt="">
+      まいどぅー
+    </a>
+    <nav aria-label="Main">
+      
+      <a href="/">Home</a>
+      
+      <a href="/archive/">Archive</a>
+      
+      <a href="/about/">About</a>
+      
+      <button id="theme" hidden aria-label="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main id="main"><section class="page error">
+  <h1>Page not found</h1>
+  <figure>
+    <img src="/assets/images/NotFound.png" alt="404">
+    <figcaption>Artwork by <a href="https://twitter.com/sawaratsuki1004">Sawaratsuki</a></figcaption>
+  </figure>
+  <a class="back" href="/">← Back home</a>
+</section>
+</main>
+  <footer class="footer">
+    <span>© 2026 Nuo Xu</span>
+    <em>All Generation Tasks are Denoising Tasks.</em>
+    <a href="/feed.xml">RSS</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

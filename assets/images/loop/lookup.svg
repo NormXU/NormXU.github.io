@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="270" viewBox="0 0 680 270" font-family="Arial, sans-serif" font-weight="600">
+<title>Three lookups with or without writing the intermediate nodes</title>
+<defs><marker id="head" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#536b6a"/></marker></defs>
+<rect width="680" height="270" fill="#f4f8f5"/>
+<text x="24" y="62.16" text-anchor="start" font-size="24" fill="#183e43">CoT</text>
+<text x="24" y="172.16" text-anchor="start" font-size="24" fill="#183e43">Loop</text>
+<rect x="216" y="112" width="283" height="104" rx="14" fill="none" stroke="#255b9a"/>
+<rect x="98" y="28" width="88" height="52" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="142" y="62.84" text-anchor="middle" font-size="26" fill="#126958">A</text>
+<rect x="98" y="138" width="88" height="52" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="142" y="172.84" text-anchor="middle" font-size="26" fill="#126958">A</text>
+<path d="M191 54 L235 54" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="243" y="28" width="88" height="52" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="287" y="62.84" text-anchor="middle" font-size="26" fill="#126958">F</text>
+<path d="M191 164 L235 164" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="243" y="138" width="88" height="52" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="287" y="172.84" text-anchor="middle" font-size="26" fill="#255b9a">F</text>
+<path d="M336 54 L380 54" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="388" y="28" width="88" height="52" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="432" y="62.84" text-anchor="middle" font-size="26" fill="#126958">C</text>
+<path d="M336 164 L380 164" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="388" y="138" width="88" height="52" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="432" y="172.84" text-anchor="middle" font-size="26" fill="#255b9a">C</text>
+<path d="M481 54 L525 54" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="533" y="28" width="88" height="52" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="577" y="62.84" text-anchor="middle" font-size="26" fill="#b84b21">H</text>
+<path d="M481 164 L525 164" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="533" y="138" width="88" height="52" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="577" y="172.84" text-anchor="middle" font-size="26" fill="#b84b21">H</text>
+<text x="358" y="250.8" text-anchor="middle" font-size="20" fill="#255b9a">F, C  ·  hidden states</text>
+</svg>

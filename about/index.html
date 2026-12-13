@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About · まいどぅー</title>
+  <meta name="author" content="Norm Inui">
+  <meta name="description" content="Nuo Xu’s research interests, experience, and publications.">
+  <link rel="canonical" href="https://normxu.github.io/about/">
+  
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="alternate" href="/feed.xml" type="application/atom+xml" title="まいどぅー">
+  <script>
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme() {
+      let choice;
+      try { choice = localStorage.getItem('theme'); } catch {}
+      document.documentElement.dataset.theme = choice || (systemTheme.matches ? 'dark' : 'light');
+    }
+    applyTheme();
+    systemTheme.addEventListener('change', applyTheme);
+  </script>
+  
+  
+  <link rel="stylesheet" href="/assets/site.css?v=1797177353">
+  <script defer src="/assets/site.js?v=1797177353"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="/" lang="ja">
+      <img src="/assets/mark.svg" width="42" height="35" alt="">
+      まいどぅー
+    </a>
+    <nav aria-label="Main">
+      
+      <a href="/">Home</a>
+      
+      <a href="/archive/">Archive</a>
+      
+      <a href="/about/" aria-current="page">About</a>
+      
+      <button id="theme" hidden aria-label="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main id="main"><article class="page about">
+  <header>
+    <img src="/assets/images/profile.webp" width="120" height="120" alt="Illustrated avatar of Inui Toko">
+    <h1>Nuo Xu</h1>
+    <p>I’m building a multimodal omni-model with the LongCat team at Meituan.</p>
+    <div class="contact">
+  <a href="https://github.com/NormXU">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M12 .7A11.6 11.6 0 0 0 8.3 23.3c.6.1.8-.2.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.2-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.7 1.6.3 2.8.2 3.1.7.8 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.4 5.8.5.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/></svg>
+    GitHub
+  </a>
+  <a href="https://scholar.google.com/citations?user=XVQB1f0AAAAJ&amp;hl=en">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6M22 10v6"/></svg>
+    Google Scholar
+  </a>
+  <a href="mailto:nxu8@outlook.com">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>
+    Email
+  </a>
+</div>
+
+  </header>
+  <h2>Research interests</h2>
+  <p>I work on large language models, multimodal learning, video generation, and the data and training systems behind them. I share ideas, notes, and project updates here. If something sparks a collaboration, I’d love to hear from you.</p>
+  <h2>Experience</h2>
+  <ul class="experience">
+    
+    <li>
+      <img src="/assets/images/experience/longcat.png" alt="" width="44" height="44">
+      <div>
+        <strong>Meituan · LongCat</strong>
+        <span>Multimodal learning and omni-models</span>
+      </div>
+      <span class="years">
+        <time>2025</time> – Now
+      </span>
+    </li>
+    
+    <li>
+      <img src="/assets/images/experience/kimi.png" alt="" width="44" height="44">
+      <div>
+        <strong>Moonshot AI</strong>
+        <span>Video generation</span>
+      </div>
+      <span class="years">
+        <time>2024</time> – <time>2025</time>
+      </span>
+    </li>
+    
+    <li>
+      <img src="/assets/images/experience/datagrand.png" alt="" width="44" height="44">
+      <div>
+        <strong>DataGrand</strong>
+        <span>Optical character recognition</span>
+      </div>
+      <span class="years">
+        <time>2019</time> – <time>2023</time>
+      </span>
+    </li>
+    
+    <li>
+      <img src="/assets/images/experience/jhu.png" alt="" width="44" height="44">
+      <div>
+        <strong>Johns Hopkins University</strong>
+        
+      </div>
+      <span class="years">
+        <time>2017</time> – <time>2019</time>
+      </span>
+    </li>
+    
+  </ul>
+  <h2>Selected work</h2>
+  
+  <section class="work">
+    <h3><a href="https://arxiv.org/abs/2512.06810">MMDuet2: Enhancing Proactive Interaction of Video MLLMs with Multi-Turn Reinforcement Learning</a></h3>
+    <p>Yueqian Wang, Songxiang Liu, Disong Wang, <strong>Nuo Xu</strong>, Guanglu Wan, Huishuai Zhang, Dongyan Zhao · 2025</p>
+    <a href="https://arxiv.org/abs/2512.06810">arXiv:2512.06810</a>
+    <a href="https://github.com/yellow-binary-tree/mmduet2">GitHub ↗</a>
+  </section>
+  
+  <section class="work">
+    <h3><a href="https://arxiv.org/abs/2511.00279">LongCat-Flash-Omni Technical Report</a></h3>
+    <p>Meituan LongCat Team · 2025</p>
+    <a href="https://arxiv.org/abs/2511.00279">arXiv:2511.00279</a>
+    <a href="https://github.com/meituan-longcat/LongCat-Flash-Omni">GitHub ↗</a>
+  </section>
+  
+  <section class="work">
+    <h3><a href="https://arxiv.org/abs/2504.07491">Kimi-VL Technical Report</a></h3>
+    <p>Kimi Team · 2025</p>
+    <a href="https://arxiv.org/abs/2504.07491">arXiv:2504.07491</a>
+    <a href="https://github.com/MoonshotAI/Kimi-VL">GitHub ↗</a>
+  </section>
+  
+  <section class="work">
+    <h3><a href="https://arxiv.org/abs/2304.11810">PARAGRAPH2GRAPH: A GNN-based Framework for Layout Paragraph Analysis</a></h3>
+    <p>Wei, Shu &amp; <strong>Nuo Xu</strong> · 2023</p>
+    <a href="https://arxiv.org/abs/2304.11810">arXiv:2304.11810</a>
+    <a href="https://github.com/NormXU/Layout2Graph">GitHub ↗</a>
+  </section>
+  
+</article>
+</main>
+  <footer class="footer">
+    <span>© 2026 Nuo Xu</span>
+    <em>All Generation Tasks are Denoising Tasks.</em>
+    <a href="/feed.xml">RSS</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

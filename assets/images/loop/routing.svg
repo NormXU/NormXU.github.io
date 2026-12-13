@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="276" viewBox="0 0 680 276" font-family="Arial, sans-serif" font-weight="600">
+<title>Active tokens at each recursion</title>
+<defs><marker id="head" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#536b6a"/></marker></defs>
+<rect width="680" height="276" fill="#f4f8f5"/>
+<text x="160" y="43.16" text-anchor="middle" font-size="24" fill="#183e43">a</text>
+<text x="236" y="43.16" text-anchor="middle" font-size="24" fill="#183e43">b</text>
+<text x="312" y="43.16" text-anchor="middle" font-size="24" fill="#183e43">c</text>
+<text x="388" y="43.16" text-anchor="middle" font-size="24" fill="#183e43">d</text>
+<text x="464" y="43.16" text-anchor="middle" font-size="24" fill="#183e43">e</text>
+<text x="540" y="43.16" text-anchor="middle" font-size="24" fill="#183e43">f</text>
+<text x="25" y="96.8" text-anchor="start" font-size="20" fill="#536b6a">Pass 1</text>
+<rect x="129" y="67" width="62" height="46" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="160" y="98.16" text-anchor="middle" font-size="24" fill="#126958">a₁</text>
+<rect x="205" y="67" width="62" height="46" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="236" y="98.16" text-anchor="middle" font-size="24" fill="#126958">b₁</text>
+<rect x="281" y="67" width="62" height="46" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="312" y="98.16" text-anchor="middle" font-size="24" fill="#126958">c₁</text>
+<rect x="357" y="67" width="62" height="46" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="388" y="98.16" text-anchor="middle" font-size="24" fill="#126958">d₁</text>
+<rect x="433" y="67" width="62" height="46" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="464" y="98.16" text-anchor="middle" font-size="24" fill="#126958">e₁</text>
+<rect x="509" y="67" width="62" height="46" rx="8" fill="#d6eee5" stroke="none"/>
+<text x="540" y="98.16" text-anchor="middle" font-size="24" fill="#126958">f₁</text>
+<text x="620" y="97.82" text-anchor="middle" font-size="23" fill="#126958">× 6</text>
+<text x="25" y="165.8" text-anchor="start" font-size="20" fill="#536b6a">Pass 2</text>
+<text x="160" y="166.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<path d="M236 114 L236 131" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="205" y="136" width="62" height="46" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="236" y="167.16" text-anchor="middle" font-size="24" fill="#255b9a">b₂</text>
+<path d="M312 114 L312 131" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="281" y="136" width="62" height="46" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="312" y="167.16" text-anchor="middle" font-size="24" fill="#255b9a">c₂</text>
+<text x="388" y="166.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<path d="M464 114 L464 131" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="433" y="136" width="62" height="46" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="464" y="167.16" text-anchor="middle" font-size="24" fill="#255b9a">e₂</text>
+<path d="M540 114 L540 131" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="509" y="136" width="62" height="46" rx="8" fill="#dfeafa" stroke="none"/>
+<text x="540" y="167.16" text-anchor="middle" font-size="24" fill="#255b9a">f₂</text>
+<text x="620" y="166.82" text-anchor="middle" font-size="23" fill="#255b9a">× 4</text>
+<text x="25" y="234.8" text-anchor="start" font-size="20" fill="#536b6a">Pass 3</text>
+<text x="160" y="235.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="236" y="235.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<path d="M312 183 L312 200" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="281" y="205" width="62" height="46" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="312" y="236.16" text-anchor="middle" font-size="24" fill="#b84b21">c₃</text>
+<text x="388" y="235.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<text x="464" y="235.14" text-anchor="middle" font-size="21" fill="#93a6a2">–</text>
+<path d="M540 183 L540 200" fill="none" stroke="#536b6a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="509" y="205" width="62" height="46" rx="8" fill="#fce5d7" stroke="none"/>
+<text x="540" y="236.16" text-anchor="middle" font-size="24" fill="#b84b21">f₃</text>
+<text x="620" y="235.82" text-anchor="middle" font-size="23" fill="#b84b21">× 2</text>
+</svg>
